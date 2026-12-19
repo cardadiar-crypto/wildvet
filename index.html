@@ -7711,33 +7711,17 @@ function renderFluidoterapiaCalcScreen() {
           <div id="fl-m-presets" style="margin-top:.3rem"></div>
         </div>
         <div></div>
-                <div class="fluid-input-group"><label>Pérdidas por vómito</label>
-          <select id="fl-vom-mode" class="form-control" onchange="toggleLossMode(''vom'');calcFluids()" style="margin-bottom:.35rem;font-size:.78rem">
-            <option value="episodes">N.° de episodios</option>
-            <option value="mlkg">Volumen de reposición (ml/kg)</option>
-          </select>
-          <div id="fl-vom-episodes-wrap">
-            <label style="font-size:.72rem;color:var(--txt3)">N.° episodios de vómito</label>
-            <input type="number" id="fl-vom" value="0" min="0" max="50" oninput="calcFluids()">
-          </div>
-          <div id="fl-vom-mlkg-wrap" style="display:none">
-            <label style="font-size:.72rem;color:var(--txt3)">Volumen de reposición por vómito (ml/kg)</label>
-            <input type="number" id="fl-vom-mlkg" value="0" min="0" max="500" step="0.1" oninput="calcFluids()">
-          </div>
+        <div class="fluid-input-group"><label>N.° episodios de vómito</label>
+          <input type="number" id="fl-vom" value="0" min="0" max="50" oninput="calcFluids()">
         </div>
-        <div class="fluid-input-group"><label>Pérdidas por diarrea</label>
-          <select id="fl-dia-mode" class="form-control" onchange="toggleLossMode(''dia'');calcFluids()" style="margin-bottom:.35rem;font-size:.78rem">
-            <option value="episodes">N.° de episodios</option>
-            <option value="mlkg">Volumen de reposición (ml/kg)</option>
-          </select>
-          <div id="fl-dia-episodes-wrap">
-            <label style="font-size:.72rem;color:var(--txt3)">N.° episodios de diarrea</label>
-            <input type="number" id="fl-dia" value="0" min="0" max="50" oninput="calcFluids()">
-          </div>
-          <div id="fl-dia-mlkg-wrap" style="display:none">
-            <label style="font-size:.72rem;color:var(--txt3)">Volumen de reposición por diarrea (ml/kg)</label>
-            <input type="number" id="fl-dia-mlkg" value="0" min="0" max="500" step="0.1" oninput="calcFluids()">
-          </div>
+        <div class="fluid-input-group"><label>Volumen de reposición vómito (ml/kg)</label>
+          <input type="number" id="fl-vom-mlkg" value="0" min="0" max="500" step="0.1" oninput="calcFluids()">
+        </div>
+        <div class="fluid-input-group"><label>N.° episodios de diarrea</label>
+          <input type="number" id="fl-dia" value="0" min="0" max="50" oninput="calcFluids()">
+        </div>
+        <div class="fluid-input-group"><label>Volumen de reposición diarrea (ml/kg)</label>
+          <input type="number" id="fl-dia-mlkg" value="0" min="0" max="500" step="0.1" oninput="calcFluids()">
         </div>
       </div>
     </div>
@@ -8041,21 +8025,12 @@ function aproxGoteo(r) {
   return { w: Math.max(1, Math.round(r * k)), k };
 }
 
-function toggleLossMode(kind) {
-  const mode = document.getElementById(kind === "vom" ? "fl-vom-mode" : "fl-dia-mode")?.value || "episodes";
-  const ep = document.getElementById(kind === "vom" ? "fl-vom-episodes-wrap" : "fl-dia-episodes-wrap");
-  const ml = document.getElementById(kind === "vom" ? "fl-vom-mlkg-wrap" : "fl-dia-mlkg-wrap");
-  if (ep) ep.style.display = mode === "episodes" ? "block" : "none";
-  if (ml) ml.style.display = mode === "mlkg" ? "block" : "none";
-}
 function calcFluids() {
   const w = parseFloat(document.getElementById('fl-w')?.value)||currentWeight;
   const d = parseFloat(document.getElementById('fl-d')?.value)||0;
   const m = parseFloat(document.getElementById('fl-m')?.value)||0;
   const mUnit = document.getElementById('fl-m-unit')?.value || 'dia';
-    const vomMode = document.getElementById('fl-vom-mode')?.value || 'episodes';
-  const diaMode = document.getElementById('fl-dia-mode')?.value || 'episodes';
-  const vom = parseInt(document.getElementById('fl-vom')?.value)||0;
+    const vom = parseInt(document.getElementById('fl-vom')?.value)||0;
   const dia = parseInt(document.getElementById('fl-dia')?.value)||0;
   const vomMlKg = parseFloat(document.getElementById('fl-vom-mlkg')?.value)||0;
   const diaMlKg = parseFloat(document.getElementById('fl-dia-mlkg')?.value)||0;
@@ -8063,8 +8038,11 @@ function calcFluids() {
   const def = w * d * 10;          // ml: peso(kg) × %deshid × 10
   // Mantenimiento: por día → ml/kg/día; por hora → ml/kg/h (velocidad directa, sin ×24).
   const mv  = w * m;               // ml (por día) o ml/h (por hora)
-  const vomLoss = vomMode === 'mlkg' ? (w * vomMlKg) : (vom * w * 4);     // ml/kg × peso  OR  episodios × peso × 4 ml/kg
-  const diaLoss = diaMode === 'mlkg' ? (w * diaMlKg) : (dia * w * 6);     // ml/kg × peso  OR  episodios × peso × 6 ml/kg
+  // Pérdidas: si se ingresa volumen de reposición (ml/kg) se usa ese valor; si no, se usa la fórmula por episodios.
+  const useVomRepo = vomMlKg > 0;
+  const useDiaRepo = diaMlKg > 0;
+  const vomLoss = useVomRepo ? (w * vomMlKg) : (vom * w * 4);     // ml/kg × peso  OR  episodios × peso × 4 ml/kg
+  const diaLoss = useDiaRepo ? (w * diaMlKg) : (dia * w * 6);     // ml/kg × peso  OR  episodios × peso × 6 ml/kg
   const tot = def + mv + vomLoss + diaLoss;
   const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
   // Formatea un volumen mostrando hasta 4 decimales sin redondear el valor real.
@@ -8110,8 +8088,8 @@ function calcFluids() {
     // Desglose del total (componentes)
   set('fl-def',  fmtVol(def));    set('fl-def-f',  fmtVol(w)+' × '+fmtVol(d)+'% × 10');
   set('fl-mv',   fmtVol(mv));     set('fl-mv-f',   mUnit === 'hora' ? fmtVol(w)+' × '+fmtVol(m)+' ml/kg/h' : fmtVol(w)+' × '+fmtVol(m)+' ml/kg/día');
-  set('fl-vomv', fmtVol(vomLoss));set('fl-vomv-f', vomMode === 'mlkg' ? (fmtVol(w)+' × '+fmtVol(vomMlKg)+' ml/kg') : (vom+' × '+fmtVol(w)+' × 4 ml/kg'));
-  set('fl-diav', fmtVol(diaLoss));set('fl-diav-f', diaMode === 'mlkg' ? (fmtVol(w)+' × '+fmtVol(diaMlKg)+' ml/kg') : (dia+' × '+fmtVol(w)+' × 6 ml/kg'));
+  set('fl-vomv', fmtVol(vomLoss));set('fl-vomv-f', useVomRepo ? (fmtVol(w)+' × '+fmtVol(vomMlKg)+' ml/kg') : (vom+' × '+fmtVol(w)+' × 4 ml/kg'));
+  set('fl-diav', fmtVol(diaLoss));set('fl-diav-f', useDiaRepo ? (fmtVol(w)+' × '+fmtVol(diaMlKg)+' ml/kg') : (dia+' × '+fmtVol(w)+' × 6 ml/kg'));
   set('fl-sum',  fmtVol(tot));
   set('fl-tot',  fmtVol(tot));
 
@@ -8183,12 +8161,12 @@ function generarResumenFluidosPDF() {
   const d    = parseFloat(document.getElementById('fl-d')?.value) || 0;
   const m    = parseFloat(document.getElementById('fl-m')?.value) || 0;
   const mUnit = document.getElementById('fl-m-unit')?.value || 'dia';
-  const vomMode = document.getElementById('fl-vom-mode')?.value || 'episodes';
-  const diaMode = document.getElementById('fl-dia-mode')?.value || 'episodes';
   const vom  = parseInt(document.getElementById('fl-vom')?.value) || 0;
   const dia  = parseInt(document.getElementById('fl-dia')?.value) || 0;
   const vomMlKg = parseFloat(document.getElementById('fl-vom-mlkg')?.value) || 0;
   const diaMlKg = parseFloat(document.getElementById('fl-dia-mlkg')?.value) || 0;
+  const useVomRepo = vomMlKg > 0;
+  const useDiaRepo = diaMlKg > 0;
   const bolosN = Math.max(1, parseInt(document.getElementById('fl-bolos-n')?.value) || 1);
   const pct1 = Math.max(0, Math.min(100, parseFloat(document.getElementById('fl-d1-pct')?.value) || 50));
   const h1   = Math.max(0.01, parseFloat(document.getElementById('fl-d1-h')?.value) || 6);
@@ -8199,8 +8177,8 @@ function generarResumenFluidosPDF() {
     // Resultados (mismas fórmulas que la calculadora)
   const def = w * d * 10;
   const mv  = w * m;
-  const vomLoss = vomMode === 'mlkg' ? (w * vomMlKg) : (vom * w * 4);
-  const diaLoss = diaMode === 'mlkg' ? (w * diaMlKg) : (dia * w * 6);
+  const vomLoss = useVomRepo ? (w * vomMlKg) : (vom * w * 4);
+  const diaLoss = useDiaRepo ? (w * diaMlKg) : (dia * w * 6);
   const tot = def + mv + vomLoss + diaLoss;
   const mlh = mUnit === 'hora' ? (w * m) : (tot / 24);
   const vol1 = tot * pct1 / 100;
@@ -8269,8 +8247,8 @@ function generarResumenFluidosPDF() {
     ['P — Peso del animal', '[kg]', hasVal ? fmt(w) : ''],
     ['%Desh — Porcentaje de deshidratación', '[%]', hasVal ? fmt(d) : ''],
     ['D_mant — Dosis de mantenimiento', mUnit === 'hora' ? '[ml/kg/h]' : '[ml/kg/día]', hasVal ? fmt(m) : ''],
-    [(vomMode === 'mlkg' ? 'Vrep_vom — Volumen de reposición por vómito' : 'E_vom — Episodios de vómito'), (vomMode === 'mlkg' ? '[ml/kg]' : '[n.°]'), hasVal ? (vomMode === 'mlkg' ? fmt(vomMlKg) : fmt(vom)) : ''],
-    [(diaMode === 'mlkg' ? 'Vrep_dia — Volumen de reposición por diarrea' : 'E_dia — Episodios de diarrea'), (diaMode === 'mlkg' ? '[ml/kg]' : '[n.°]'), hasVal ? (diaMode === 'mlkg' ? fmt(diaMlKg) : fmt(dia)) : ''],
+    [(useVomRepo ? 'Vrep_vom — Volumen de reposición vómito' : 'E_vom — Episodios de vómito'), (useVomRepo ? '[ml/kg]' : '[n.°]'), hasVal ? (useVomRepo ? fmt(vomMlKg) : fmt(vom)) : ''],
+    [(useDiaRepo ? 'Vrep_dia — Volumen de reposición diarrea' : 'E_dia — Episodios de diarrea'), (useDiaRepo ? '[ml/kg]' : '[n.°]'), hasVal ? (useDiaRepo ? fmt(diaMlKg) : fmt(dia)) : ''],
     ['N_bolos — Número de bolos', '[n.°]', hasVal ? fmt(bolosN) : ''],
     ['%1 — Porcentaje fase 1', '[%]', hasVal ? fmt(pct1) : ''],
     ['h1 — Horas fase 1', '[h]', hasVal ? fmt(h1) : ''],
@@ -8285,12 +8263,12 @@ function generarResumenFluidosPDF() {
   row('V_desh = P × %Desh × 10   [ml]', hasVal ? (w + ' × ' + d + '% × 10 = ' + fmt(def) + ' ml') : '');
   row('V_mant = P × D_mant   [' + (mUnit === 'hora' ? 'ml/h' : 'ml') + ']',
       hasVal ? (fmt(w) + ' × ' + fmt(m) + ' = ' + fmt(mv) + ' ' + (mUnit === 'hora' ? 'ml/h' : 'ml')) : '');
-  row(vomMode === 'mlkg' ? 'V_vómito = P × Vrep_vom   [ml]' : 'V_vómito = E_vom × P × 4   [ml]',
-      hasVal ? (vomMode === 'mlkg'
+  row(useVomRepo ? 'V_vómito = P × Vrep_vom   [ml]' : 'V_vómito = E_vom × P × 4   [ml]',
+      hasVal ? (useVomRepo
         ? (fmt(w) + ' × ' + fmt(vomMlKg) + ' = ' + fmt(vomLoss) + ' ml')
         : (vom + ' × ' + fmt(w) + ' × 4 = ' + fmt(vomLoss) + ' ml')) : '');
-  row(diaMode === 'mlkg' ? 'V_diarrea = P × Vrep_dia   [ml]' : 'V_diarrea = E_dia × P × 6   [ml]',
-      hasVal ? (diaMode === 'mlkg'
+  row(useDiaRepo ? 'V_diarrea = P × Vrep_dia   [ml]' : 'V_diarrea = E_dia × P × 6   [ml]',
+      hasVal ? (useDiaRepo
         ? (fmt(w) + ' × ' + fmt(diaMlKg) + ' = ' + fmt(diaLoss) + ' ml')
         : (dia + ' × ' + fmt(w) + ' × 6 = ' + fmt(diaLoss) + ' ml')) : '');
   row('V_total = V_desh + V_mant + V_vómito + V_diarrea   [ml]', hasVal ? (fmt(def) + ' + ' + fmt(mv) + ' + ' + fmt(vomLoss) + ' + ' + fmt(diaLoss) + ' = ' + fmt(tot) + ' ml') : '');
