@@ -26000,20 +26000,99 @@ function ebvmLevelLabel(n){ const k=Number(n); return EBVM_LEVELS[k] ? `Nivel ${
 
 const ebvmStore = { cases: [ebvmDeepClone(EBVM_EXAMPLE)], activeId: null, state: null };
 
+function ebvmSlug(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,60); }
 function ebvmNormalizeCase(raw){
   if(!raw || typeof raw!=='object') throw new Error('El JSON debe ser un objeto.');
-  const c = raw.caso_clinico ? raw : {version_schema:raw.version_schema||'3.0.0', app_config:raw.app_config||{}, caso_clinico:raw};
+  const c = raw.caso_clinico ? ebvmDeepClone(raw) : {version_schema:raw.version_schema||raw.schema_version||'3.0.0', app_config:raw.app_config||{}, caso_clinico:ebvmDeepClone(raw)};
   if(!c.caso_clinico || typeof c.caso_clinico!=='object') throw new Error('Falta caso_clinico.');
-  if(!c.caso_clinico.flujo_ebvm || !Array.isArray(c.caso_clinico.flujo_ebvm.nodos)) throw new Error('Falta caso_clinico.flujo_ebvm.nodos.');
-  c.version_schema = c.version_schema || '3.0.0';
+  c.version_schema = c.version_schema || c.schema_version || '3.0.0';
   c.app_config = c.app_config || {};
   c.app_config.reglas_puntuacion = c.app_config.reglas_puntuacion || {};
   if(c.app_config.reglas_puntuacion.puntaje_maximo_caso==null) c.app_config.reglas_puntuacion.puntaje_maximo_caso = 1200;
   const cc = c.caso_clinico;
+  // soportar paciente anidado (formato alterno)
+  const p = cc.paciente && typeof cc.paciente==='object' ? cc.paciente : null;
+  if(p){
+    if(cc.nombre==null) cc.nombre = p.nombre;
+    if(cc.especie==null) cc.especie = p.especie;
+    if(cc.raza==null) cc.raza = p.raza;
+    if(cc.sexo==null) cc.sexo = p.sexo;
+    if(cc.edad==null) cc.edad = p.edad;
+    if(cc.peso_kg==null) cc.peso_kg = p.peso_kg;
+    if(cc.condicion_corporal==null) cc.condicion_corporal = p.condicion_corporal;
+  }
   cc.id_caso = cc.id_caso || ('caso_' + Math.random().toString(36).slice(2,9));
   cc.nombre = cc.nombre || 'Paciente';
   cc.categoria_id = cc.categoria_id || 'pequenos_animales';
   cc.nivel_dificultad = Number(cc.nivel_dificultad || 1);
+  if(!cc.flujo_ebvm || !Array.isArray(cc.flujo_ebvm.nodos)) throw new Error('Falta caso_clinico.flujo_ebvm.nodos.');
+  // normalizar nodos
+  cc.flujo_ebvm.nodos = cc.flujo_ebvm.nodos.slice().sort((a,b)=>Number(a.orden||0)-Number(b.orden||0)).map((n, idx)=>{
+    const node = Object.assign({}, n);
+    if(!node.id) node.id = node.id_nodo || ('paso_' + (node.orden || (idx+1)) + '_' + (ebvmSlug(node.titulo) || ('n'+(idx+1))));
+    if(!node.titulo) node.titulo = `Paso ${idx+1}`;
+    if(!node.instruccion && node.consigna) node.instruccion = node.consigna;
+    // cierre/evolucion alias
+    if(node.tipo_interaccion==='cierre_evolucion') node.tipo_interaccion='evolucion_cierre';
+    // lista maestra: opciones_desplegable global o por fila
+    if(node.tipo_seleccion==='lista_maestra_selectores'){
+      if(!Array.isArray(node.opciones_desplegable) || !node.opciones_desplegable.length){
+        const first = (node.filas_romanos||[]).find(f=>Array.isArray(f.opciones_desplegable) && f.opciones_desplegable.length);
+        node.opciones_desplegable = first ? first.opciones_desplegable.slice() : ['Sin asignar / No aplica'];
+      }
+      node.filas_romanos = (node.filas_romanos||[]).map(f=>{
+        const row = Object.assign({}, f);
+        if(row.problema_asociado==null) row.problema_asociado = row.etiqueta || row.problema || row.descripcion || '-';
+        return row;
+      });
+    }
+    // examenes: aceptar opciones como examenes_disponibles
+    if(node.tipo_seleccion==='examenes_rondas_infinitas'){
+      if(!Array.isArray(node.examenes_disponibles) || !node.examenes_disponibles.length){
+        const src = Array.isArray(node.examenes_disponibles) ? node.examenes_disponibles : (Array.isArray(node.opciones) ? node.opciones : (Array.isArray(node.examenes) ? node.examenes : []));
+        node.examenes_disponibles = src.map(ex=>({
+          id: ex.id || ebvmSlug(ex.nombre||ex.texto||'examen'),
+          nombre: ex.nombre || ex.texto || ex.label || 'Examen',
+          puntos: Number(ex.puntos||0),
+          resultado: ex.resultado || ex.desbloquea_info || ex.hallazgo || ex.texto_resultado || ''
+        }));
+      }
+    }
+    // subpaneles: normalizar nombres/campos
+    if(node.tipo_interaccion==='subpaneles_dinamicos_por_seleccion_previa'){
+      node.subpaneles_tratamientos = (node.subpaneles_tratamientos||[]).map(sp=>{
+        const p = Object.assign({}, sp);
+        if(!p.nombre) p.nombre = p.nombre_tratamiento || p.tratamiento_id || 'Tratamiento';
+        // map opciones_dosis/opciones_frecuencia to pregunta_*.opciones
+        const qd = p.pregunta_dosis_total;
+        if(!qd || typeof qd === 'string' || !Array.isArray(qd.opciones)){
+          p.pregunta_dosis_total = { texto: (typeof qd==='string'?qd:(qd?.texto||'Dosis / volumen')), opciones: (Array.isArray(p.opciones_dosis)?p.opciones_dosis:(qd?.opciones||[])), mezclar_opciones: (p.mezclar_opciones ?? qd?.mezclar_opciones ?? false) };
+        }
+        const qf = p.pregunta_frecuencia;
+        if(!qf || typeof qf === 'string' || !Array.isArray(qf.opciones)){
+          p.pregunta_frecuencia = { texto: (typeof qf==='string'?qf:(qf?.texto||'Frecuencia')), opciones: (Array.isArray(p.opciones_frecuencia)?p.opciones_frecuencia:(qf?.opciones||[])), mezclar_opciones: (p.mezclar_opciones ?? qf?.mezclar_opciones ?? false) };
+        }
+        return p;
+      });
+    }
+    // cierre: normalizar escenarios
+    if(node.tipo_interaccion==='evolucion_cierre'){
+      const esc = Array.isArray(node.escenarios_evolucion)?node.escenarios_evolucion:[];
+      node.escenarios_evolucion = esc.map((s,i)=>{
+        const e = Object.assign({}, s);
+        if(e.min_pct==null && e.min_porcentaje!=null) e.min_pct = Number(e.min_porcentaje);
+        if(e.max_pct==null && e.max_porcentaje!=null) e.max_pct = Number(e.max_porcentaje);
+        return e;
+      }).sort((a,b)=>Number(b.min_pct||0)-Number(a.min_pct||0)).map((e,i,arr)=>{
+        if(e.max_pct==null){ e.max_pct = i===0 ? 100 : Math.max(Number(e.min_pct||0), Number(arr[i-1].min_pct||100)-0.01); }
+        if(e.min_pct==null) e.min_pct = 0;
+        return e;
+      });
+      // ensure 0-49/50-79/80-100 style coverage by filling max for lowest
+      if(node.escenarios_evolucion.length && node.escenarios_evolucion[node.escenarios_evolucion.length-1].max_pct==null) node.escenarios_evolucion[node.escenarios_evolucion.length-1].max_pct = 100;
+    }
+    return node;
+  });
   return c;
 }
 
@@ -26143,6 +26222,20 @@ function ebvmRenderProgress(){
 }
 function ebvmNodeTitle(node, idx){ return node.titulo || `Paso ${idx+1}`; }
 function ebvmGetNodeState(node){ return ebvmStore.state.nodesById[node.id]; }
+function ebvmFindNodeByRole(role){
+  const c=ebvmGetActiveCase(); const nodes=ebvmNodes(c);
+  const byId = (id)=>nodes.find(n=>n.id===id);
+  if(role==='treatment_selection'){
+    return byId('paso_8a_seleccion_tratamiento') || nodes.find(n=>/seleccion.*trat|tratamiento/i.test((n.id||'')+' '+(n.titulo||'')) && (n.tipo_seleccion==='multiple' || n.tipo_seleccion==='multiple_ordenada')) || nodes.find(n=>n.tipo_seleccion==='multiple' && /trat/i.test(n.titulo||'')) || null;
+  }
+  if(role==='treatment_dose'){
+    return byId('paso_8b_dosis_frecuencia') || nodes.find(n=>n.tipo_interaccion==='subpaneles_dinamicos_por_seleccion_previa') || nodes.find(n=>/dosis|frecuencia|pauta/i.test((n.id||'')+' '+(n.titulo||''))) || null;
+  }
+  if(role==='closure'){
+    return byId('paso_9_evolucion_y_cierre') || nodes.find(n=>n.tipo_interaccion==='evolucion_cierre' || n.tipo_interaccion==='cierre_evolucion' || /cierre|evolucion/i.test((n.id||'')+' '+(n.titulo||''))) || null;
+  }
+  return null;
+}
 
 function ebvmRenderNode(){
   const {node,st,idx,nodes}=ebvmCurrentNodeState();
@@ -26154,7 +26247,7 @@ function ebvmRenderNode(){
   else if(node.tipo_seleccion==='lista_maestra_selectores') html += ebvmRenderMasterList(node,st);
   else if(node.tipo_seleccion==='examenes_rondas_infinitas') html += ebvmRenderExams(node,st);
   else if(node.tipo_interaccion==='subpaneles_dinamicos_por_seleccion_previa') html += ebvmRenderSubpanels(node,st);
-  else if(node.tipo_interaccion==='evolucion_cierre' || node.id==='paso_9_evolucion_y_cierre') html += ebvmRenderClosure(node,st);
+  else if(node.tipo_interaccion==='evolucion_cierre' || node.tipo_interaccion==='cierre_evolucion' || node.id==='paso_9_evolucion_y_cierre' || /cierre|evolucion/i.test(node.id||'')) html += ebvmRenderClosure(node,st);
   else html += `<div class="ebvm-muted">Tipo de nodo no soportado: ${ebvmEsc(node.tipo_seleccion||node.tipo_interaccion||'desconocido')}</div>`;
   if(st.feedbackHtml) html += st.feedbackHtml;
   box.innerHTML = html;
@@ -26304,7 +26397,8 @@ function ebvmFinalizeExams(nodeId){
   ebvmRender();
 }
 function ebvmRenderSubpanels(node,st){
-  const srcId = node.origen_seleccion || 'paso_8a_seleccion_tratamiento';
+  const srcNode = node.origen_seleccion ? (ebvmNodes(ebvmGetActiveCase()).find(n=>n.id===node.origen_seleccion) || ebvmFindNodeByRole('treatment_selection')) : ebvmFindNodeByRole('treatment_selection');
+  const srcId = node.origen_seleccion || srcNode?.id || 'paso_8a_seleccion_tratamiento';
   const src = ebvmStore.state.nodesById[srcId];
   const selectedTx = (src?.selectedIds||[]).slice();
   // show only subpanels for selected treatments
@@ -26362,16 +26456,22 @@ function ebvmRenderClosure(node,st){
   const total = ebvmTotalOfficial();
   const max = ebvmMax();
   const pct = max>0 ? (total/max)*100 : 0;
-  // determine scenario
-  let scenario = (node.escenarios_evolucion||[]).find(s=> pct >= Number(s.min_pct) && pct <= Number(s.max_pct));
+  // determine scenario (supports min_pct/max_pct or min_porcentaje/max_porcentaje)
+  const scenarios = (node.escenarios_evolucion||[]).map(s=>({
+    ...s,
+    min_pct: Number(s.min_pct ?? s.min_porcentaje ?? 0),
+    max_pct: (s.max_pct ?? s.max_porcentaje) != null ? Number(s.max_pct ?? s.max_porcentaje) : null
+  })).sort((a,b)=>b.min_pct-a.min_pct);
+  let scenario = scenarios.find(s=> pct >= s.min_pct && (s.max_pct==null || pct <= s.max_pct));
+  if(!scenario) scenario = scenarios.find(s=> pct >= s.min_pct);
   if(!scenario){
     // fallback by rules: >=80, >=50 <80, <50
-    if(pct>=80) scenario = (node.escenarios_evolucion||[]).find(s=>Number(s.min_pct)===80) || {titulo:'Evolución favorable',narrativa_evolucion:'Buen desempeño.',retroalimentacion_senior:'Buen trabajo.'};
-    else if(pct>=50) scenario = (node.escenarios_evolucion||[]).find(s=>Number(s.min_pct)===50) || {titulo:'Evolución parcial',narrativa_evolucion:'Desempeño intermedio.',retroalimentacion_senior:'Puedes mejorar.'};
-    else scenario = (node.escenarios_evolucion||[]).find(s=>Number(s.min_pct)===0) || {titulo:'Evolución desfavorable',narrativa_evolucion:'Desempeño bajo.',retroalimentacion_senior:'Revisa el abordaje.'};
+    if(pct>=80) scenario = {titulo:'Evolución favorable',narrativa_evolucion:'Buen desempeño.',retroalimentacion_senior:'Buen trabajo.'};
+    else if(pct>=50) scenario = {titulo:'Evolución parcial',narrativa_evolucion:'Desempeño intermedio.',retroalimentacion_senior:'Puedes mejorar.'};
+    else scenario = {titulo:'Evolución desfavorable',narrativa_evolucion:'Desempeño bajo.',retroalimentacion_senior:'Revisa el abordaje.'};
   }
   // warnings: selected non-indicated in step 8A
-  const src = ebvmStore.state.nodesById['paso_8a_seleccion_tratamiento'];
+  const srcNode = ebvmFindNodeByRole('treatment_selection'); const src = srcNode ? ebvmStore.state.nodesById[srcNode.id] : null;
   const bad = [];
   if(src && src.confirmed){
     (src.options||[]).forEach(o=>{ if(src.selectedIds.includes(o.id) && o.es_correcta===false) bad.push(o.texto||o.id); });
@@ -26395,7 +26495,7 @@ function ebvmConfirm(){
   if(node.tipo_seleccion==='lista_maestra_selectores') return ebvmConfirmMasterList(node,st);
   if(node.tipo_seleccion==='examenes_rondas_infinitas') { ebvmSetMsg('En esta sección usa “Ver resultados de ronda”, “Solicitar exámenes adicionales” o “Finalizar exámenes…”.', false); return; }
   if(node.tipo_interaccion==='subpaneles_dinamicos_por_seleccion_previa') return ebvmConfirmSubpanels(node,st);
-  if(node.tipo_interaccion==='evolucion_cierre' || node.id==='paso_9_evolucion_y_cierre'){
+  if(node.tipo_interaccion==='evolucion_cierre' || node.tipo_interaccion==='cierre_evolucion' || node.id==='paso_9_evolucion_y_cierre' || /cierre|evolucion/i.test(node.id||'')){
     st.confirmed=true; st.revealed=true; st.lastPoints=0; if(!st.officialRecorded){ st.officialPoints=0; st.officialRecorded=true; }
     st.feedbackHtml = `<div class="ebvm-feedback"><h4>Cierre registrado</h4><div>Has revisado la evolución final del caso.</div></div>`;
     ebvmRender(); return;
@@ -26467,7 +26567,8 @@ function ebvmConfirmMasterList(node,st){
 }
 
 function ebvmConfirmSubpanels(node,st){
-  const srcId = node.origen_seleccion || 'paso_8a_seleccion_tratamiento';
+  const srcNode = node.origen_seleccion ? (ebvmNodes(ebvmGetActiveCase()).find(n=>n.id===node.origen_seleccion) || ebvmFindNodeByRole('treatment_selection')) : ebvmFindNodeByRole('treatment_selection');
+  const srcId = node.origen_seleccion || srcNode?.id || 'paso_8a_seleccion_tratamiento';
   const src = ebvmStore.state.nodesById[srcId];
   const selectedTx = (src?.selectedIds||[]).slice();
   const panels = (node.subpaneles_tratamientos||[]).filter(p=>selectedTx.includes(p.tratamiento_id));
@@ -26505,9 +26606,11 @@ function ebvmCorrectionMode(){
   // clear findings from this node and dependent consequences (esp. for step 8A affecting 8B)
   ebvmStore.state.findings = ebvmStore.state.findings.filter(f=>f.nodeId !== node.id);
   // if correcting 8A, also clear 8B answers confirmation/findings but keep official points
-  if(node.id==='paso_8a_seleccion_tratamiento'){
-    const n8b = ebvmStore.state.nodesById['paso_8b_dosis_frecuencia'];
-    if(n8b){ n8b.confirmed=false; n8b.revealed=false; n8b.feedbackHtml=''; n8b.subAnswers={}; ebvmStore.state.findings = ebvmStore.state.findings.filter(f=>f.nodeId !== 'paso_8b_dosis_frecuencia'); }
+  const txSel = ebvmFindNodeByRole('treatment_selection');
+  const txDose = ebvmFindNodeByRole('treatment_dose');
+  if(txSel && node.id===txSel.id && txDose){
+    const n8b = ebvmStore.state.nodesById[txDose.id];
+    if(n8b){ n8b.confirmed=false; n8b.revealed=false; n8b.feedbackHtml=''; n8b.subAnswers={}; ebvmStore.state.findings = ebvmStore.state.findings.filter(f=>f.nodeId !== txDose.id); }
   }
   // if correcting exam node, reopen exam but preserve official? official must not change; easier to keep exam results but allow adding? spec says "reabre la sección para modificar selecciones..." - for exams we clear current round selection only
   if(node.tipo_seleccion==='examenes_rondas_infinitas'){
@@ -26561,9 +26664,12 @@ function ebvmLoadFromText(){
     if(i>=0) ebvmStore.cases[i]=norm; else ebvmStore.cases.push(norm);
     ebvmStore.activeId = id;
     ebvmStore.state = ebvmBuildState(norm);
-    ebvmLoadMsg('Caso JSON cargado correctamente.', true);
+    const catEl=document.getElementById('ebvm-filter-cat'); if(catEl) catEl.value='all';
+    const lvlEl=document.getElementById('ebvm-filter-level'); if(lvlEl) lvlEl.value='all';
+    ebvmLoadMsg('Caso JSON cargado correctamente. Ya aparece en el selector y está listo para jugar.', true);
     ebvmSetMsg('Caso cargado. Puedes comenzar.', true);
     ebvmRender();
+    const sel=document.getElementById('ebvm-case-select'); if(sel) sel.value=id;
   }catch(e){ ebvmLoadMsg('Error al cargar JSON: ' + (e.message||e), false); }
 }
 function ebvmLoadFile(input){
