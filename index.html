@@ -466,6 +466,10 @@ textarea.form-control{resize:vertical;min-height:70px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M8 12h8M12 8v8"/></svg>
         <span>Calculadoras</span>
       </div>
+      <div class="quick-card" onclick="showScreen(''simulador-ebvm'')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3H5a2 2 0 0 0-2 2v4"/><path d="M15 3h4a2 2 0 0 1 2 2v4"/><path d="M9 21H5a2 2 0 0 1-2-2v-4"/><path d="M15 21h4a2 2 0 0 0 2-2v-4"/><circle cx="12" cy="12" r="3"/><path d="M12 8v1M12 15v1M8 12h1M15 12h1"/></svg>
+        <span>Simulador Clínico</span>
+      </div>
     </div>
     <!-- Filtro rápido por clase -->
     <div id="class-filter-pills" style="overflow-x:auto;white-space:nowrap;margin-bottom:.5rem;padding-bottom:.2rem">
@@ -694,6 +698,164 @@ textarea.form-control{resize:vertical;min-height:70px}
     <div id="records-list"></div>
   </div>
 
+  <!-- SIMULADOR CLINICO EBVM/ECOP -->
+  <div id="screen-simulador-ebvm" class="screen" style="padding-top:0">
+    <style>
+      #screen-simulador-ebvm{--ebvm-green:#165B2B;--ebvm-green2:#1B6B3A;--ebvm-green3:#1f7a44;--ebvm-bg:#F8FAF9;--ebvm-surface:#FFFFFF;--ebvm-border:#DCE3DF;--ebvm-amber:#E59A3C;--ebvm-amber2:#D98A2B;--ebvm-ok-bg:#ecf7f0;--ebvm-ok-b:#7fc39a;--ebvm-ok-t:#165B2B;--ebvm-bad-bg:#fdebec;--ebvm-bad-b:#e7a8ad;--ebvm-bad-t:#8a1f2b;--ebvm-miss-bg:#fff8e6;--ebvm-miss-b:#e8cf8a;--ebvm-miss-t:#7a5a00;}
+      #screen-simulador-ebvm .ebvm-top{background:var(--ebvm-green);color:#fff;padding:1rem 1rem .9rem;border-radius:0 0 14px 14px;margin:-1rem -1rem 1rem -1rem;box-shadow:0 2px 8px rgba(22,91,43,.18)}
+      #screen-simulador-ebvm .ebvm-top h2{font-size:1.1rem;font-weight:800;margin:0;color:#fff}
+      #screen-simulador-ebvm .ebvm-top .sub{font-size:.74rem;opacity:.9;margin-top:.2rem}
+      #screen-simulador-ebvm .ebvm-score-badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;padding:.35rem .7rem;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
+      #screen-simulador-ebvm .ebvm-card{background:var(--ebvm-surface);border:1px solid var(--ebvm-border);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);padding:.9rem;margin-bottom:.8rem}
+      #screen-simulador-ebvm .ebvm-label{font-size:.68rem;font-weight:700;color:#5f6f66;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.35rem}
+      #screen-simulador-ebvm .ebvm-patient-name{font-size:1.05rem;font-weight:800;color:#163d28}
+      #screen-simulador-ebvm .ebvm-meta{font-size:.8rem;color:#44544b;line-height:1.5;margin-top:.25rem}
+      #screen-simulador-ebvm .ebvm-pill{display:inline-block;padding:.18rem .55rem;border-radius:999px;font-size:.68rem;font-weight:700;margin:.15rem .2rem 0 0;border:1px solid transparent}
+      #screen-simulador-ebvm .pill-cat{background:#e8f3ec;color:#165B2B;border-color:#cfe3d7}
+      #screen-simulador-ebvm .pill-lvl{background:#fff6e8;color:#8a5a10;border-color:#f0ddb7}
+      #screen-simulador-ebvm .pill-state{background:#eef2f0;color:#41524a;border-color:#dbe5df}
+      #screen-simulador-ebvm .pill-state.ok{background:#eaf6ee;color:#165B2B;border-color:#cde6d5}
+      #screen-simulador-ebvm .ebvm-btn{border:none;border-radius:9px;padding:.6rem .9rem;font-size:.8rem;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:.35rem}
+      #screen-simulador-ebvm .ebvm-btn-primary{background:var(--ebvm-green2);color:#fff} #screen-simulador-ebvm .ebvm-btn-primary:hover{background:#145531}
+      #screen-simulador-ebvm .ebvm-btn-secondary{background:#f1f5f2;color:#1f3d2e;border:1px solid var(--ebvm-border)} #screen-simulador-ebvm .ebvm-btn-secondary:hover{background:#e8eeea}
+      #screen-simulador-ebvm .ebvm-btn-amber{background:var(--ebvm-amber);color:#3a2500} #screen-simulador-ebvm .ebvm-btn-amber:hover{background:var(--ebvm-amber2)}
+      #screen-simulador-ebvm .ebvm-btn:disabled{opacity:.55;cursor:not-allowed}
+      #screen-simulador-ebvm .ebvm-progress{height:9px;background:#e6ece8;border-radius:999px;overflow:hidden;margin-top:.45rem}
+      #screen-simulador-ebvm .ebvm-progress > span{display:block;height:100%;background:linear-gradient(90deg,#1B6B3A,#2f8a56);border-radius:999px;transition:width .25s}
+      #screen-simulador-ebvm .ebvm-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.9fr);gap:.9rem;align-items:start}
+      @media(max-width:980px){#screen-simulador-ebvm .ebvm-layout{grid-template-columns:1fr}}
+      #screen-simulador-ebvm .ebvm-opt{border:1px solid var(--ebvm-border);background:#fff;border-radius:10px;padding:.7rem .75rem;margin-bottom:.55rem;cursor:pointer;transition:.15s}
+      #screen-simulador-ebvm .ebvm-opt:hover{background:#f8fbf9;border-color:#bfd5c8}
+      #screen-simulador-ebvm .ebvm-opt.selected{border-color:#7fb596;background:#f0f8f4;box-shadow:inset 0 0 0 1px #7fb596}
+      #screen-simulador-ebvm .ebvm-opt.correct{background:var(--ebvm-ok-bg);border-color:var(--ebvm-ok-b)}
+      #screen-simulador-ebvm .ebvm-opt.incorrect{background:var(--ebvm-bad-bg);border-color:var(--ebvm-bad-b)}
+      #screen-simulador-ebvm .ebvm-opt.missed{background:var(--ebvm-miss-bg);border-color:var(--ebvm-miss-b)}
+      #screen-simulador-ebvm .ebvm-opt .t{font-size:.84rem;color:#24362d;line-height:1.45}
+      #screen-simulador-ebvm .ebvm-opt .j{font-size:.76rem;color:#4a5a52;margin-top:.45rem;padding-top:.45rem;border-top:1px dashed rgba(0,0,0,.12);line-height:1.45;display:none}
+      #screen-simulador-ebvm .ebvm-opt.revealed .j{display:block}
+      #screen-simulador-ebvm .ebvm-badge{font-size:.66rem;font-weight:700;padding:.12rem .45rem;border-radius:999px;margin-left:.4rem;vertical-align:middle}
+      #screen-simulador-ebvm .b-ok{background:#dff1e7;color:#165B2B} #screen-simulador-ebvm .b-bad{background:#f8dcdf;color:#8a1f2b} #screen-simulador-ebvm .b-miss{background:#f9efcf;color:#7a5a00}
+      #screen-simulador-ebvm .ebvm-feedback{background:#f3f8f5;border:1px solid #cfe2d7;border-radius:10px;padding:.8rem;margin-top:.75rem;font-size:.8rem;color:#2a3f34;line-height:1.55}
+      #screen-simulador-ebvm .ebvm-feedback h4{margin:0 0 .35rem 0;font-size:.84rem;color:#165B2B}
+      #screen-simulador-ebvm .ebvm-side-item{padding:.55rem 0;border-bottom:1px solid #edf1ee}
+      #screen-simulador-ebvm .ebvm-side-item:last-child{border-bottom:none}
+      #screen-simulador-ebvm .ebvm-side-sec{font-size:.65rem;font-weight:700;color:#1B6B3A;text-transform:uppercase;letter-spacing:.04em}
+      #screen-simulador-ebvm .ebvm-side-txt{font-size:.76rem;color:#33443c;line-height:1.45;margin-top:.15rem}
+      #screen-simulador-ebvm .ebvm-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+      #screen-simulador-ebvm .ebvm-row{display:grid;grid-template-columns:56px 1fr 170px;gap:.6rem;align-items:center;padding:.55rem 0;border-bottom:1px solid #edf1ee}
+      @media(max-width:700px){#screen-simulador-ebvm .ebvm-row{grid-template-columns:48px 1fr;}}
+      #screen-simulador-ebvm .ebvm-roman{font-weight:800;color:#165B2B;font-size:.9rem}
+      #screen-simulador-ebvm select.ebvm-select,.ebvm-input{width:100%;padding:.55rem .6rem;border:1px solid #ccd8d1;border-radius:8px;background:#fff;font-size:.8rem;color:#24362d}
+      #screen-simulador-ebvm .ebvm-order-item{display:flex;gap:.5rem;align-items:flex-start;border:1px solid var(--ebvm-border);background:#fff;border-radius:10px;padding:.6rem .65rem;margin-bottom:.5rem}
+      #screen-simulador-ebvm .ebvm-order-pos{min-width:34px;height:34px;border-radius:8px;background:#eaf3ee;color:#165B2B;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.78rem}
+      #screen-simulador-ebvm .ebvm-order-actions{display:flex;flex-direction:column;gap:.2rem}
+      #screen-simulador-ebvm .ebvm-mini{border:1px solid #ccd8d1;background:#f7faf8;color:#2c3e35;border-radius:6px;width:30px;height:26px;cursor:pointer;font-weight:700}
+      #screen-simulador-ebvm .ebvm-mini:disabled{opacity:.4;cursor:not-allowed}
+      #screen-simulador-ebvm .ebvm-exam{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem 0;border-bottom:1px solid #edf1ee}
+      #screen-simulador-ebvm .ebvm-exam:last-child{border-bottom:none}
+      #screen-simulador-ebvm .ebvm-result{background:#f6faf8;border:1px solid #dbe8e1;border-radius:10px;padding:.7rem;margin-top:.5rem}
+      #screen-simulador-ebvm .ebvm-result .rname{font-size:.8rem;font-weight:700;color:#1a4a30}
+      #screen-simulador-ebvm .ebvm-result .rval{font-size:.78rem;color:#33453d;line-height:1.5;margin-top:.2rem;white-space:pre-wrap}
+      #screen-simulador-ebvm .ebvm-subpanel{border:1px solid #d7e5dc;background:#fbfefd;border-radius:10px;padding:.8rem;margin-bottom:.7rem}
+      #screen-simulador-ebvm .ebvm-subpanel .st{font-weight:800;color:#174a2a;font-size:.86rem;margin-bottom:.25rem}
+      #screen-simulador-ebvm .ebvm-subpanel .sm{font-size:.74rem;color:#4a5a52;line-height:1.5;margin-bottom:.5rem}
+      #screen-simulador-ebvm .ebvm-q{font-size:.78rem;font-weight:700;color:#2a3a33;margin:.45rem 0 .3rem}
+      #screen-simulador-ebvm .ebvm-muted{font-size:.76rem;color:#66756d}
+      #screen-simulador-ebvm .ebvm-kpi{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem}
+      #screen-simulador-ebvm .ebvm-kpi .k{background:#f3f8f5;border:1px solid #d9e8e0;border-radius:10px;padding:.55rem .7rem;min-width:120px}
+      #screen-simulador-ebvm .ebvm-kpi .n{font-size:1.1rem;font-weight:800;color:#165B2B}
+      #screen-simulador-ebvm .ebvm-kpi .l{font-size:.68rem;color:#5a6a62}
+      #screen-simulador-ebvm .ebvm-warn{background:#fff8e8;border:1px solid #ecdca8;color:#6f5600;padding:.65rem .75rem;border-radius:10px;font-size:.76rem;margin-top:.5rem}
+      #screen-simulador-ebvm textarea.ebvm-text{width:100%;min-height:170px;border:1px solid #ccd8d1;border-radius:10px;padding:.7rem;font-size:.76rem;font-family:var(--mono);background:#fff;color:#22352b}
+      #screen-simulador-ebvm .ebvm-toprow{display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start;flex-wrap:wrap}
+    </style>
+
+    <div class="ebvm-top">
+      <div class="ebvm-toprow">
+        <div>
+          <h2>Simulador Clínico Veterinario EBVM / ECOP</h2>
+          <div class="sub">Validador interactivo de casos clínicos · estructura por pasos · esquema JSON v3.0.0</div>
+        </div>
+        <div id="ebvm-score-top" class="ebvm-score-badge">Puntaje Oficial: 0 / 1200 pts</div>
+      </div>
+    </div>
+
+    <div class="ebvm-card">
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:180px">
+          <div class="ebvm-label">Categoría</div>
+          <select id="ebvm-filter-cat" class="ebvm-select" onchange="ebvmApplyFilters()">
+            <option value="all">Todas las categorías</option>
+            <option value="pequenos_animales">Pequeños Animales</option>
+            <option value="grandes_animales">Grandes Animales</option>
+            <option value="silvestres_y_exoticos">Silvestres y Exóticos</option>
+          </select>
+        </div>
+        <div style="width:180px;min-width:160px">
+          <div class="ebvm-label">Nivel de dificultad</div>
+          <select id="ebvm-filter-level" class="ebvm-select" onchange="ebvmApplyFilters()">
+            <option value="all">Todos los niveles</option>
+            <option value="1">Nivel 1 - Clínico Básico</option>
+            <option value="2">Nivel 2 - Clínico Intermedio</option>
+            <option value="3">Nivel 3 - Giro Anamnésico</option>
+            <option value="4">Nivel 4 - Comorbilidad / Paciente Crítico</option>
+            <option value="5">Nivel 5 - Alta Complejidad Diagnóstica</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <div class="ebvm-label">Caso cargado</div>
+          <select id="ebvm-case-select" class="ebvm-select" onchange="ebvmSelectCase(this.value)"></select>
+        </div>
+        <div>
+          <button class="ebvm-btn ebvm-btn-amber" onclick="ebvmResetCase()">Reiniciar Caso</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ebvm-patient-card" class="ebvm-card"></div>
+
+    <div class="ebvm-card">
+      <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:center;flex-wrap:wrap">
+        <div>
+          <div class="ebvm-label" style="margin-bottom:.1rem">Progreso</div>
+          <div id="ebvm-progress-text" style="font-size:.86rem;font-weight:700;color:#1f3d2e">Sección 1 de 9</div>
+        </div>
+        <div id="ebvm-progress-state" class="ebvm-pill pill-state">Pendiente de confirmar</div>
+      </div>
+      <div class="ebvm-progress"><span id="ebvm-progress-bar" style="width:11%"></span></div>
+    </div>
+
+    <div class="ebvm-layout">
+      <div>
+        <div id="ebvm-node-card" class="ebvm-card"></div>
+        <div class="ebvm-card">
+          <div class="ebvm-controls">
+            <button class="ebvm-btn ebvm-btn-secondary" onclick="ebvmPrev()">← Sección anterior</button>
+            <button class="ebvm-btn ebvm-btn-secondary" id="ebvm-correct-btn" onclick="ebvmCorrectionMode()">Corregir selección para limpiar historia (sin cambiar puntaje)</button>
+            <button class="ebvm-btn ebvm-btn-primary" id="ebvm-confirm-btn" onclick="ebvmConfirm()">Confirmar respuesta</button>
+            <button class="ebvm-btn ebvm-btn-primary" onclick="ebvmNext()">Siguiente sección →</button>
+          </div>
+          <div id="ebvm-inline-msg" class="ebvm-muted" style="margin-top:.55rem"></div>
+        </div>
+      </div>
+      <div>
+        <div class="ebvm-card" style="position:sticky;top:70px">
+          <div class="ebvm-label">Información y Hallazgos Desbloqueados</div>
+          <div id="ebvm-findings" class="ebvm-muted">Aún no hay hallazgos desbloqueados. Confirma una sección para incorporar información a la historia clínica.</div>
+        </div>
+        <div class="ebvm-card">
+          <div class="ebvm-label">Cargar caso JSON (v3.0.0)</div>
+          <input type="file" id="ebvm-file" accept=".json,application/json" class="form-control" onchange="ebvmLoadFile(this)" style="margin-bottom:.5rem">
+          <textarea id="ebvm-json-input" class="ebvm-text" placeholder='Pega aquí un JSON v3.0.0 y pulsa "Cargar JSON"'></textarea>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.55rem">
+            <button class="ebvm-btn ebvm-btn-primary" onclick="ebvmLoadFromText()">Cargar JSON</button>
+            <button class="ebvm-btn ebvm-btn-secondary" onclick="ebvmCopyTemplate()">Copiar plantilla base</button>
+          </div>
+          <div id="ebvm-load-msg" class="ebvm-muted" style="margin-top:.55rem"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- VADEMECUM -->
   <div id="screen-vademecum" class="screen">
     <div class="flex-between mb-2">
@@ -3605,6 +3767,7 @@ function showScreen(name, trackNav=true) {
   if (name==='calc-tratamientos') { renderCalcTratamientosScreen(); }
   if (name==='calc-diluciones') { renderCalcDilucionesScreen(); }
   if (name==='calc-frecuencias') { renderCalcFrecuenciasScreen(); }
+  if (name==='simulador-ebvm') { renderSimEbvmScreen(); }
   if (name==='historias') renderRecordsList();
   if (name==='vademecum') { syncAndRenderVademecum(); }
 }
@@ -25752,6 +25915,675 @@ document.addEventListener('click', (e) => {
 
 init();
 
+
+// ===================== SIMULADOR CLINICO EBVM / ECOP (JSON v3.0.0) =====================
+const EBVM_CATS = { pequenos_animales:'Pequeños Animales', grandes_animales:'Grandes Animales', silvestres_y_exoticos:'Silvestres y Exóticos' };
+const EBVM_LEVELS = {1:'Clínico Básico',2:'Clínico Intermedio',3:'Giro Anamnésico',4:'Comorbilidad / Paciente Crítico',5:'Alta Complejidad Diagnóstica'};
+const EBVM_EXAMPLE = {
+  version_schema:'3.0.0',
+  app_config:{reglas_puntuacion:{puntaje_maximo_caso:1200}},
+  caso_clinico:{
+    id_caso:'ejemplo-canino-gastro-001', nombre:'Luna', especie:'Canino', raza:'Mestizo', sexo:'Hembra', edad:'4 años', peso_kg:12, condicion_corporal:'5/9',
+    categoria_id:'pequenos_animales', nivel_dificultad:2,
+    flujo_ebvm:{nodos:[
+      {id:'paso_1_anamnesis',titulo:'Paso 1. Anamnesis y Triage Inicial',tipo_seleccion:'multiple',mezclar_opciones:true,instruccion:'Selecciona las preguntas/anamnesis iniciales más pertinentes.',opciones:[
+        {id:'p1a',texto:'¿Inicio y evolución de vómito/diarrea, frecuencia y aspecto?',es_correcta:true,puntos:40,desbloquea_info:'Vómito y diarrea de 24 h, 4 episodios de vómito y heces blandas con moco. Inicio agudo.',justificacion_clinica:'Define cronología y gravedad inicial.'},
+        {id:'p1b',texto:'¿Vacunación, desparasitación y dieta/cambios recientes?',es_correcta:true,puntos:35,desbloquea_info:'Vacunación al día, desparasitada hace 2 meses. Comió basura ayer.',justificacion_clinica:'Aporta factores de riesgo y causas comunes.'},
+        {id:'p1c',texto:'¿Color favorito del collar?',es_correcta:false,puntos:-10,desbloquea_info:'',justificacion_clinica:'No aporta información clínica útil.'},
+        {id:'p1d',texto:'¿Acceso a tóxicos, cuerpos extraños o medicamentos?',es_correcta:true,puntos:35,desbloquea_info:'Sin acceso conocido a tóxicos; no recibe medicamentos.',justificacion_clinica:'Descarta causas urgentes frecuentes.'}
+      ],retroalimentacion_nodo:{correcto:'Priorizaste anamnesis de riesgo y evolución.',parcial:'Faltaron datos clave de riesgo/evolución.',incorrecto:'Revisa qué datos orientan la urgencia y causa.'}},
+      {id:'paso_2_examen_fisico',titulo:'Paso 2. Examen Físico',tipo_seleccion:'multiple',mezclar_opciones:true,instruccion:'Selecciona los hallazgos/exámenes físicos prioritarios.',opciones:[
+        {id:'p2a',texto:'Evaluar hidratación, mucosas, TRC y pulso periférico.',es_correcta:true,puntos:45,desbloquea_info:'Mucosas rosadas secas, TRC 3 s, pulso moderado. Deshidratación estimada 7%.',justificacion_clinica:'Valora perfusión e hidratación.'},
+        {id:'p2b',texto:'Palpación abdominal y temperatura.',es_correcta:true,puntos:35,desbloquea_info:'Dolor abdominal leve difuso, sin masa obvia. T° 39.1°C.',justificacion_clinica:'Busca dolor, masa u obstrucción.'},
+        {id:'p2c',texto:'Evaluar solo color de pelaje.',es_correcta:false,puntos:-10,desbloquea_info:'',justificacion_clinica:'No responde al problema agudo.'},
+        {id:'p2d',texto:'Signos vitales completos (FC/FR).',es_correcta:true,puntos:30,desbloquea_info:'FC 130 lpm, FR 28 rpm.',justificacion_clinica:'Completa evaluación sistémica.'}
+      ],retroalimentacion_nodo:{correcto:'Buen enfoque físico inicial.',parcial:'Faltaron parámetros sistémicos importantes.',incorrecto:'Prioriza hidratación, dolor y signos vitales.'}},
+      {id:'paso_3_lista_problemas',titulo:'Paso 3. Lista de Problemas',tipo_seleccion:'multiple_ordenada',mezclar_opciones:true,instruccion:'Selecciona y ordena los problemas de mayor a menor gravedad/impacto clínico.',orden_correcto_ids:['p3a','p3b','p3c'],bonificacion_orden_exacto:40,opciones:[
+        {id:'p3a',texto:'Deshidratación moderada (7%) con pérdida de fluidos GI.',es_correcta:true,puntos:70,desbloquea_info:'Problema principal: deshidratación moderada por pérdidas GI.',justificacion_clinica:'Compromete perfusión y requiere corrección.'},
+        {id:'p3b',texto:'Gastroenteritis aguda con vómito y diarrea.',es_correcta:true,puntos:60,desbloquea_info:'Síndrome gastroentérico agudo.',justificacion_clinica:'Explica el cuadro clínico activo.'},
+        {id:'p3c',texto:'Dolor abdominal leve.',es_correcta:true,puntos:30,desbloquea_info:'Dolor abdominal leve asociado.',justificacion_clinica:'Importante pero secundario al déficit hídrico.'},
+        {id:'p3d',texto:'Otitis externa crónica.',es_correcta:false,puntos:-15,desbloquea_info:'',justificacion_clinica:'No hay evidencia en este caso.'}
+      ],retroalimentacion_nodo:{correcto:'Jerarquizaste bien los problemas.',parcial:'La selección fue útil pero el orden puede mejorar.',incorrecto:'Reordena por impacto clínico inmediato.'}},
+      {id:'paso_4_diagnosticos_diferenciales',titulo:'Paso 4. Diagnósticos Diferenciales',tipo_seleccion:'multiple',mezclar_opciones:true,instruccion:'Selecciona los diferenciales más plausibles.',opciones:[
+        {id:'p4a',texto:'Gastroenteritis alimentaria/indiscreción dietética.',es_correcta:true,puntos:60,desbloquea_info:'Diferencial principal: indiscreción dietética.',justificacion_clinica:'Compatible con inicio agudo y antecedente.'},
+        {id:'p4b',texto:'Parvovirosis (menos probable por vacunación, no descartar totalmente).',es_correcta:true,puntos:30,desbloquea_info:'Parvovirosis considerada de menor probabilidad.',justificacion_clinica:'Debe considerarse según contexto.'},
+        {id:'p4c',texto:'Cuerpo extraño GI obstructivo.',es_correcta:true,puntos:40,desbloquea_info:'Cuerpo extraño GI como diferencial a descartar.',justificacion_clinica:'Importante por vómito agudo.'},
+        {id:'p4d',texto:'Fractura femoral.',es_correcta:false,puntos:-15,desbloquea_info:'',justificacion_clinica:'No compatible con el cuadro.'}
+      ],retroalimentacion_nodo:{correcto:'Diferenciales razonables.',parcial:'Incluiste algunos, pero faltan diferenciales importantes.',incorrecto:'Prioriza causas GI agudas.'}},
+      {id:'paso_5_planes_diagnosticos',titulo:'Paso 5. Planes Diagnósticos',tipo_seleccion:'lista_maestra_selectores',instruccion:'Asigna el plan diagnóstico más apropiado a cada problema (I-V).',opciones_desplegable:['Sin asignar / No aplica','Hemograma y química sanguínea básica','Radiografía abdominal / ecografía','Parvo test / coproparasitológico','Electrolitos y gases venosos','Cultivo bacteriano fecal'],
+       filas_romanos:[
+        {romano:'I',problema_asociado:'Deshidratación moderada',respuesta_correcta:'Electrolitos y gases venosos',puntos_correcta:40,puntos_incorrecta:-10},
+        {romano:'II',problema_asociado:'Gastroenteritis aguda',respuesta_correcta:'Hemograma y química sanguínea básica',puntos_correcta:40,puntos_incorrecta:-10},
+        {romano:'III',problema_asociado:'Descartar cuerpo extraño GI',respuesta_correcta:'Radiografía abdominal / ecografía',puntos_correcta:40,puntos_incorrecta:-10},
+        {romano:'IV',problema_asociado:'Descartar infeccioso viral/parasitario',respuesta_correcta:'Parvo test / coproparasitológico',puntos_correcta:40,puntos_incorrecta:-10},
+        {romano:'V',problema_asociado:'Sin problema adicional',respuesta_correcta:'Sin asignar / No aplica',puntos_correcta:10,puntos_incorrecta:-5}
+      ],retroalimentacion_nodo:{correcto:'Asignación diagnóstica coherente.',parcial:'Algunas asociaciones pueden mejorar.',incorrecto:'Relaciona cada prueba con el problema que resuelve.'}},
+      {id:'paso_6_examenes_complementarios',titulo:'Paso 6. Exámenes Complementarios',tipo_seleccion:'examenes_rondas_infinitas',instruccion:'Solicita exámenes por rondas y revisa resultados antes de pasar al diagnóstico definitivo.',examen_pivote_id:'ex_parvo',puntos_examen_pivote_ronda_1:40,puntos_examen_pivote_ronda_posterior:10,examenes_disponibles:[
+        {id:'ex_hemo',nombre:'Hemograma + química básica',puntos:20,resultado:'Hemoconcentración leve, ALT levemente aumentada, resto sin cambios mayores.'},
+        {id:'ex_elect',nombre:'Electrolitos',puntos:20,resultado:'Sodio y potasio en límite bajo; leve acidosis metabólica.'},
+        {id:'ex_parvo',nombre:'Parvo test',puntos:20,resultado:'Negativo.'},
+        {id:'ex_rx',nombre:'Radiografía abdominal',puntos:20,resultado:'Gas en asas intestinales, sin patrón obstructivo claro.'}
+      ],retroalimentacion_nodo:{correcto:'Uso racional de exámenes complementarios.',parcial:'Pudiste priorizar mejor el examen pivote.',incorrecto:'Selecciona pruebas con mayor valor decisional inicial.'}},
+      {id:'paso_7_diagnostico_definitivo',titulo:'Paso 7. Diagnóstico Definitivo',tipo_seleccion:'multiple',mezclar_opciones:true,instruccion:'Selecciona el/los diagnósticos definitivos más sostenidos por la evidencia.',opciones:[
+        {id:'p7a',texto:'Gastroenteritis aguda por indiscreción dietética.',es_correcta:true,puntos:90,desbloquea_info:'Diagnóstico definitivo: gastroenteritis aguda por indiscreción dietética.',justificacion_clinica:'Compatible con anamnesis, signos y pruebas.'},
+        {id:'p7b',texto:'Deshidratación moderada secundaria a pérdidas GI.',es_correcta:true,puntos:60,desbloquea_info:'Comorbilidad/condición asociada: deshidratación moderada.',justificacion_clinica:'Hallazgo clínico y de laboratorio concordante.'},
+        {id:'p7c',texto:'Obstrucción intestinal quirúrgica confirmada.',es_correcta:false,puntos:-30,desbloquea_info:'',justificacion_clinica:'No confirmada por imagen.'}
+      ],retroalimentacion_nodo:{correcto:'Diagnóstico bien sustentado.',parcial:'Te acercaste, pero faltó precisar condición asociada.',incorrecto:'Revisa la congruencia con imagen y evolución.'}},
+      {id:'paso_8a_seleccion_tratamiento',titulo:'Paso 8A. Selección de Tratamiento',tipo_seleccion:'multiple',mezclar_opciones:true,instruccion:'Selecciona los tratamientos indicados.',opciones:[
+        {id:'tx_fluidos',texto:'Fluidoterapia cristaloides isotónicos (reposo GI + rehidratación).',es_correcta:true,puntos:80,desbloquea_info:'Tratamiento indicado: fluidoterapia.',justificacion_clinica:'Corrige deshidratación y pérdidas.'},
+        {id:'tx_antiemetico',texto:'Antiemético (maropitant).',es_correcta:true,puntos:60,desbloquea_info:'Tratamiento indicado: antiemético.',justificacion_clinica:'Controla vómito y facilita recuperación.'},
+        {id:'tx_aine',texto:'AINE como primera línea ahora.',es_correcta:false,puntos:-25,desbloquea_info:'',justificacion_clinica:'Riesgo en paciente deshidratado con GI.'},
+        {id:'tx_dieta',texto:'Manejo dietético blando y reintroducción gradual.',es_correcta:true,puntos:30,desbloquea_info:'Tratamiento indicado: manejo dietético.',justificacion_clinica:'Soporte de recuperación GI.'}
+      ],retroalimentacion_nodo:{correcto:'Plan terapéutico inicial adecuado.',parcial:'Buen enfoque, pero revisa seguridad de fármacos.',incorrecto:'Prioriza estabilización y seguridad.'}},
+      {id:'paso_8b_dosis_frecuencia',titulo:'Paso 8B. Dosificación y Frecuencia',tipo_interaccion:'subpaneles_dinamicos_por_seleccion_previa',origen_seleccion:'paso_8a_seleccion_tratamiento',instruccion:'Para cada tratamiento seleccionado, elige dosis/volumen y frecuencia.',subpaneles_tratamientos:[
+        {tratamiento_id:'tx_fluidos',nombre:'Fluidoterapia cristaloides',es_tratamiento_indicado:true,peso_kg:12,dosis_basica:'Según déficit + mantenimiento + pérdidas (ej. bolo/reposición según evaluación)',concentracion:'Ringer Lactato / NaCl 0.9%',via_administracion:'IV',motivo_indicacion:'Paciente con deshidratación moderada por pérdidas GI.',pregunta_dosis_total:{texto:'¿Qué plan de dosis/volumen es más apropiado?',opciones:[{id:'d1',texto:'Calcular volumen total por déficit+mantenimiento+pérdidas y ajustar por respuesta clínica.',es_correcta:true,puntos:60,justificacion_clinica:'Es el enfoque individualizado correcto.'},{id:'d2',texto:'Administrar 5 ml total una sola vez sin cálculo.',es_correcta:false,puntos:-20,justificacion_clinica:'Insuficiente y no basado en cálculo.'}],mezclar_opciones:true},pregunta_frecuencia:{texto:'¿Frecuencia/esquema más adecuado?',opciones:[{id:'f1',texto:'Reevaluar y ajustar durante 24 h (distribución según estado clínico).',es_correcta:true,puntos:40,justificacion_clinica:'La reposición requiere reevaluación.'},{id:'f2',texto:'Sin reevaluación, misma velocidad por 72 h.',es_correcta:false,puntos:-15,justificacion_clinica:'No ajusta a respuesta clínica.'}],mezclar_opciones:true}},
+        {tratamiento_id:'tx_antiemetico',nombre:'Maropitant',es_tratamiento_indicado:true,peso_kg:12,dosis_basica:'1 mg/kg',concentracion:'10 mg/ml',via_administracion:'SC/IV',motivo_indicacion:'Control de vómito agudo.',pregunta_dosis_total:{texto:'Dosis total para 12 kg (1 mg/kg):',opciones:[{id:'d1',texto:'12 mg (1.2 ml de 10 mg/ml).',es_correcta:true,puntos:40,justificacion_clinica:'Cálculo correcto.'},{id:'d2',texto:'120 mg (12 ml).',es_correcta:false,puntos:-20,justificacion_clinica:'Error de cálculo (10x).'}],mezclar_opciones:true},pregunta_frecuencia:{texto:'Frecuencia adecuada:',opciones:[{id:'f1',texto:'Cada 24 h según evolución.',es_correcta:true,puntos:20,justificacion_clinica:'Esquema habitual.'},{id:'f2',texto:'Cada 2 horas indefinidamente.',es_correcta:false,puntos:-10,justificacion_clinica:'Frecuencia inapropiada.'}],mezclar_opciones:true}},
+        {tratamiento_id:'tx_aine',nombre:'AINE',es_tratamiento_indicado:false,peso_kg:12,dosis_basica:'',concentracion:'',via_administracion:'VO/SC',motivo_indicacion:'No indicado ahora por deshidratación/riesgo GI.',pregunta_dosis_total:{texto:'¿Cuál es la decisión más segura respecto a AINE en este momento?',opciones:[{id:'d1',texto:'Evitar AINE por ahora y estabilizar primero.',es_correcta:true,puntos:20,justificacion_clinica:'Decisión segura.'},{id:'d2',texto:'Administrar dosis plena sin evaluar hidratación.',es_correcta:false,puntos:-20,justificacion_clinica:'Riesgoso.'}],mezclar_opciones:true},pregunta_frecuencia:{texto:'¿Qué seguimiento aplicar si se evitó AINE?',opciones:[{id:'f1',texto:'Reevaluar dolor/hidratación antes de considerar analgésico alternativo.',es_correcta:true,puntos:10,justificacion_clinica:'Conducta prudente.'},{id:'f2',texto:'No reevaluar.',es_correcta:false,puntos:-10,justificacion_clinica:'Falta seguimiento.'}],mezclar_opciones:true}},
+        {tratamiento_id:'tx_dieta',nombre:'Manejo dietético',es_tratamiento_indicado:true,peso_kg:12,dosis_basica:'Raciones pequeñas',concentracion:'Dieta gastrointestinal blanda',via_administracion:'VO',motivo_indicacion:'Soporte nutricional GI.',pregunta_dosis_total:{texto:'¿Plan dietético inicial más adecuado?',opciones:[{id:'d1',texto:'Pequeñas raciones frecuentes de dieta blanda tras control de vómito.',es_correcta:true,puntos:20,justificacion_clinica:'Favorece tolerancia.'},{id:'d2',texto:'Comida grasa abundante inmediata.',es_correcta:false,puntos:-15,justificacion_clinica:'Empeora signos GI.'}],mezclar_opciones:true},pregunta_frecuencia:{texto:'Frecuencia de alimentación inicial:',opciones:[{id:'f1',texto:'Varias tomas pequeñas al día, reintroducción gradual.',es_correcta:true,puntos:10,justificacion_clinica:'Mejor tolerancia.'},{id:'f2',texto:'Una sola toma grande.',es_correcta:false,puntos:-10,justificacion_clinica:'Poco tolerable.'}],mezclar_opciones:true}}
+      ],retroalimentacion_nodo:{correcto:'Buena dosificación y seguridad terapéutica.',parcial:'Revisa cálculos o esquema.',incorrecto:'Hay errores de seguridad/cálculo terapéutico.'}},
+      {id:'paso_9_evolucion_y_cierre',titulo:'Paso 9. Evolución Clínica y Cierre',tipo_interaccion:'evolucion_cierre',instruccion:'Revisa el desenlace según tu desempeño.',escenarios_evolucion:[
+        {min_pct:80,max_pct:100,titulo:'Evolución favorable',narrativa_evolucion:'Luna responde bien a fluidoterapia y antiemético. En 24 h tolera dieta blanda y se rehidrata.',retroalimentacion_senior:'Excelente priorización clínica y seguridad terapéutica. Mantuviste un enfoque EBVM sólido.'},
+        {min_pct:50,max_pct:79,titulo:'Evolución parcial',narrativa_evolucion:'Luna mejora lentamente; hubo retraso en corrección de pérdidas y control del vómito.',retroalimentacion_senior:'Buen razonamiento general, pero ajusta jerarquización y cálculos para mejorar el resultado.'},
+        {min_pct:0,max_pct:49,titulo:'Evolución desfavorable',narrativa_evolucion:'La deshidratación persiste y el paciente requiere manejo más intensivo por decisiones incompletas.',retroalimentacion_senior:'Revisa el abordaje inicial: prioriza problemas críticos, pruebas con valor decisional y seguridad terapéutica.'}
+      ],retroalimentacion_nodo:{correcto:'Caso finalizado.',parcial:'Caso finalizado.',incorrecto:'Caso finalizado.'}}
+    ]}
+  }
+};
+function ebvmDeepClone(x){ return JSON.parse(JSON.stringify(x)); }
+function ebvmShuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function ebvmEsc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function ebvmPct(n){ return Math.max(0, Math.min(100, n)); }
+function ebvmCaseMax(c){ return Number(c?.app_config?.reglas_puntuacion?.puntaje_maximo_caso || 1200); }
+function ebvmNodes(c){ return c?.caso_clinico?.flujo_ebvm?.nodos || []; }
+function ebvmCatLabel(id){ return EBVM_CATS[id] || id || 'Sin categoría'; }
+function ebvmLevelLabel(n){ const k=Number(n); return EBVM_LEVELS[k] ? `Nivel ${k}: ${EBVM_LEVELS[k]}` : (n?`Nivel ${n}`:'Sin nivel'); }
+
+const ebvmStore = { cases: [ebvmDeepClone(EBVM_EXAMPLE)], activeId: null, state: null };
+
+function ebvmNormalizeCase(raw){
+  if(!raw || typeof raw!=='object') throw new Error('El JSON debe ser un objeto.');
+  const c = raw.caso_clinico ? raw : {version_schema:raw.version_schema||'3.0.0', app_config:raw.app_config||{}, caso_clinico:raw};
+  if(!c.caso_clinico || typeof c.caso_clinico!=='object') throw new Error('Falta caso_clinico.');
+  if(!c.caso_clinico.flujo_ebvm || !Array.isArray(c.caso_clinico.flujo_ebvm.nodos)) throw new Error('Falta caso_clinico.flujo_ebvm.nodos.');
+  c.version_schema = c.version_schema || '3.0.0';
+  c.app_config = c.app_config || {};
+  c.app_config.reglas_puntuacion = c.app_config.reglas_puntuacion || {};
+  if(c.app_config.reglas_puntuacion.puntaje_maximo_caso==null) c.app_config.reglas_puntuacion.puntaje_maximo_caso = 1200;
+  const cc = c.caso_clinico;
+  cc.id_caso = cc.id_caso || ('caso_' + Math.random().toString(36).slice(2,9));
+  cc.nombre = cc.nombre || 'Paciente';
+  cc.categoria_id = cc.categoria_id || 'pequenos_animales';
+  cc.nivel_dificultad = Number(cc.nivel_dificultad || 1);
+  return c;
+}
+
+function ebvmGetActiveCase(){ return ebvmStore.cases.find(c=>c.caso_clinico.id_caso===ebvmStore.activeId) || ebvmStore.cases[0] || null; }
+
+function ebvmBuildState(caseObj){
+  const nodes = ebvmNodes(caseObj);
+  const byId = {};
+  nodes.forEach((n, idx)=>{
+    const node = ebvmDeepClone(n);
+    let options = Array.isArray(node.opciones) ? ebvmDeepClone(node.opciones) : [];
+    if(node.mezclar_opciones) options = ebvmShuffle(options);
+    byId[node.id || ('node_'+idx)] = {
+      idx, node, options,
+      selectedIds: [],
+      orderIds: options.map(o=>o.id),
+      selects: {}, // for lista maestra
+      confirmed: false,
+      officialRecorded: false,
+      officialPoints: 0,
+      lastPoints: 0,
+      feedbackHtml: '',
+      revealed: false,
+      // exams
+      examRound: 1,
+      examsDoneIds: [],
+      currentRoundIds: [],
+      examResults: [], // {id,name,resultado,round,puntosAwarded}
+      pivotAwarded: false,
+      examFinalized: false,
+      // subpanels
+      subAnswers: {} // tratamiento_id -> {doseId, freqId}
+    };
+    // init lista maestra
+    if(node.tipo_seleccion==='lista_maestra_selectores' && Array.isArray(node.filas_romanos)){
+      const def = (node.opciones_desplegable||[])[0] || 'Sin asignar / No aplica';
+      node.filas_romanos.forEach(f=>{ byId[node.id||('node_'+idx)].selects[f.romano]=def; });
+    }
+  });
+  return { caseId: caseObj.caso_clinico.id_caso, nodeIndex:0, nodesById:byId, findings:[] }; // findings: {nodeId,nodeTitle,text}
+}
+
+function ebvmEnsureState(){
+  if(!ebvmStore.cases.length) ebvmStore.cases=[ebvmDeepClone(EBVM_EXAMPLE)];
+  if(!ebvmStore.activeId) ebvmStore.activeId = ebvmStore.cases[0].caso_clinico.id_caso;
+  const c = ebvmGetActiveCase();
+  if(!c){ ebvmStore.activeId = ebvmStore.cases[0].caso_clinico.id_caso; }
+  const active = ebvmGetActiveCase();
+  if(!ebvmStore.state || ebvmStore.state.caseId !== active.caso_clinico.id_caso){ ebvmStore.state = ebvmBuildState(active); }
+}
+
+function ebvmTotalOfficial(){
+  ebvmEnsureState();
+  const st = ebvmStore.state; let total=0;
+  Object.values(st.nodesById).forEach(n=>{ if(n.officialRecorded) total += Number(n.officialPoints||0); });
+  return total;
+}
+function ebvmMax(){ return ebvmCaseMax(ebvmGetActiveCase()); }
+
+function ebvmSetMsg(msg, ok){ const el=document.getElementById('ebvm-inline-msg'); if(el){ el.textContent=msg||''; el.style.color = ok===false ? '#8a1f2b' : (ok===true ? '#165B2B' : '#66756d'); } }
+function ebvmLoadMsg(msg, ok){ const el=document.getElementById('ebvm-load-msg'); if(el){ el.textContent=msg||''; el.style.color = ok===false ? '#8a1f2b' : (ok===true ? '#165B2B' : '#66756d'); } }
+function ebvmApplyFilters(){
+  ebvmEnsureState();
+  const cat = document.getElementById('ebvm-filter-cat')?.value || 'all';
+  const lvl = document.getElementById('ebvm-filter-level')?.value || 'all';
+  const sel = document.getElementById('ebvm-case-select'); if(!sel) return;
+  const cases = ebvmStore.cases.filter(c=>{
+    const cc=c.caso_clinico||{}; const catOk = cat==='all' || cc.categoria_id===cat; const lvlOk = lvl==='all' || String(cc.nivel_dificultad)===String(lvl); return catOk && lvlOk;
+  });
+  const active = ebvmGetActiveCase();
+  const list = cases.length ? cases : [];
+  sel.innerHTML = list.map(c=>`<option value="${ebvmEsc(c.caso_clinico.id_caso)}">${ebvmEsc(c.caso_clinico.nombre||'Caso')} — ${ebvmEsc(ebvmCatLabel(c.caso_clinico.categoria_id))} — N${ebvmEsc(c.caso_clinico.nivel_dificultad||'?')}</option>`).join('') || '<option value="">No hay casos con este filtro</option>';
+  // keep active if visible, else switch to first visible
+  if(list.find(c=>c.caso_clinico.id_caso===active?.caso_clinico?.id_caso)){
+    sel.value = active.caso_clinico.id_caso;
+  } else if(list[0]){ sel.value = list[0].caso_clinico.id_caso; ebvmStore.activeId = list[0].caso_clinico.id_caso; ebvmStore.state = ebvmBuildState(list[0]); }
+  ebvmRender();
+}
+function ebvmSelectCase(id){ if(!id) return; ebvmStore.activeId = id; ebvmStore.state = ebvmBuildState(ebvmGetActiveCase()); ebvmRender(); }
+function ebvmResetCase(){ const c=ebvmGetActiveCase(); if(!c) return; ebvmStore.state = ebvmBuildState(c); ebvmRender(); ebvmSetMsg('Caso reiniciado.', true); }
+
+function ebvmCurrentNodeState(){ ebvmEnsureState(); const c=ebvmGetActiveCase(); const nodes=ebvmNodes(c); const idx=Math.max(0, Math.min(ebvmStore.state.nodeIndex, nodes.length-1)); ebvmStore.state.nodeIndex=idx; const node=nodes[idx]; const st=ebvmStore.state.nodesById[node.id] || Object.values(ebvmStore.state.nodesById).find(x=>x.idx===idx); return {c,nodes,node,st,idx}; }
+
+function ebvmRecordFindings(st, node, items){
+  // remove previous findings from this node then add new
+  ebvmStore.state.findings = ebvmStore.state.findings.filter(f=>f.nodeId !== node.id);
+  (items||[]).forEach(t=>{ if(t) ebvmStore.state.findings.push({nodeId:node.id, nodeTitle: node.titulo || node.id, text: t}); });
+}
+function ebvmRenderFindings(){
+  const box=document.getElementById('ebvm-findings'); if(!box) return;
+  const f=ebvmStore.state?.findings||[];
+  if(!f.length){ box.innerHTML='<div class="ebvm-muted">Aún no hay hallazgos desbloqueados. Confirma una sección para incorporar información a la historia clínica.</div>'; return; }
+  box.innerHTML = f.map(x=>`<div class="ebvm-side-item"><div class="ebvm-side-sec">${ebvmEsc(x.nodeTitle)}</div><div class="ebvm-side-txt">${ebvmEsc(x.text)}</div></div>`).join('');
+}
+
+function ebvmRenderPatient(){
+  const c=ebvmGetActiveCase(); if(!c) return; const cc=c.caso_clinico; const max=ebvmCaseMax(c); const total=ebvmTotalOfficial();
+  const top=document.getElementById('ebvm-score-top'); if(top) top.textContent = `Puntaje Oficial: ${total} / ${max} pts`;
+  const box=document.getElementById('ebvm-patient-card');
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start;flex-wrap:wrap">
+      <div>
+        <div class="ebvm-label">Ficha del paciente</div>
+        <div class="ebvm-patient-name">${ebvmEsc(cc.nombre||'Paciente')}</div>
+        <div class="ebvm-meta"><strong>Especie:</strong> ${ebvmEsc(cc.especie||'-')} &nbsp;|&nbsp; <strong>Raza:</strong> ${ebvmEsc(cc.raza||'-')} &nbsp;|&nbsp; <strong>Sexo:</strong> ${ebvmEsc(cc.sexo||'-')}<br>
+        <strong>Edad:</strong> ${ebvmEsc(cc.edad||'-')} &nbsp;|&nbsp; <strong>Peso:</strong> ${ebvmEsc(cc.peso_kg??'-')} kg &nbsp;|&nbsp; <strong>Condición corporal:</strong> ${ebvmEsc(cc.condicion_corporal||'-')}</div>
+        <div style="margin-top:.45rem">
+          <span class="ebvm-pill pill-cat">${ebvmEsc(ebvmCatLabel(cc.categoria_id))}</span>
+          <span class="ebvm-pill pill-lvl">${ebvmEsc(ebvmLevelLabel(cc.nivel_dificultad))}</span>
+          <span class="ebvm-pill pill-state">Caso: ${ebvmEsc(cc.id_caso||'-')}</span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="ebvm-label">Puntaje</div>
+        <div style="font-size:1.35rem;font-weight:800;color:#165B2B">${total} <span style="font-size:.8rem;color:#5f6f66">/ ${max} pts</span></div>
+      </div>
+    </div>`;
+}
+function ebvmRenderProgress(){
+  const {nodes,idx,st}=ebvmCurrentNodeState();
+  const total=nodes.length||1; const pct=((idx+1)/total)*100;
+  document.getElementById('ebvm-progress-text').textContent = `Sección ${idx+1} de ${total}`;
+  const bar=document.getElementById('ebvm-progress-bar'); if(bar) bar.style.width = pct+'%';
+  const state=document.getElementById('ebvm-progress-state');
+  if(state){ state.textContent = st.confirmed ? 'Confirmada (puntaje oficial registrado)' : 'Pendiente de confirmar'; state.className = 'ebvm-pill pill-state ' + (st.confirmed?'ok':''); }
+  const cb=document.getElementById('ebvm-correct-btn'); if(cb) cb.disabled = !st.confirmed;
+}
+function ebvmNodeTitle(node, idx){ return node.titulo || `Paso ${idx+1}`; }
+function ebvmGetNodeState(node){ return ebvmStore.state.nodesById[node.id]; }
+
+function ebvmRenderNode(){
+  const {node,st,idx,nodes}=ebvmCurrentNodeState();
+  const box=document.getElementById('ebvm-node-card');
+  const instr = node.instruccion ? `<div class="ebvm-muted" style="margin:.35rem 0 .75rem;line-height:1.5">${ebvmEsc(node.instruccion)}</div>` : '';
+  let html = `<div class="ebvm-label">Sección ${idx+1}</div><div style="font-size:1rem;font-weight:800;color:#173f2a">${ebvmEsc(ebvmNodeTitle(node,idx))}</div>${instr}`;
+  if(node.tipo_seleccion==='multiple') html += ebvmRenderMultiple(node,st);
+  else if(node.tipo_seleccion==='multiple_ordenada') html += ebvmRenderOrdered(node,st);
+  else if(node.tipo_seleccion==='lista_maestra_selectores') html += ebvmRenderMasterList(node,st);
+  else if(node.tipo_seleccion==='examenes_rondas_infinitas') html += ebvmRenderExams(node,st);
+  else if(node.tipo_interaccion==='subpaneles_dinamicos_por_seleccion_previa') html += ebvmRenderSubpanels(node,st);
+  else if(node.tipo_interaccion==='evolucion_cierre' || node.id==='paso_9_evolucion_y_cierre') html += ebvmRenderClosure(node,st);
+  else html += `<div class="ebvm-muted">Tipo de nodo no soportado: ${ebvmEsc(node.tipo_seleccion||node.tipo_interaccion||'desconocido')}</div>`;
+  if(st.feedbackHtml) html += st.feedbackHtml;
+  box.innerHTML = html;
+}
+
+function ebvmRenderMultiple(node,st){
+  return `<div>${st.options.map(o=>{
+    const sel = st.selectedIds.includes(o.id);
+    const revealed = st.confirmed;
+    let cls = 'ebvm-opt' + (sel?' selected':'');
+    let badge='';
+    if(revealed){
+      if(o.es_correcta && sel){ cls+=' correct revealed'; badge='<span class="ebvm-badge b-ok">Correcta</span>'; }
+      else if(!o.es_correcta && sel){ cls+=' incorrect revealed'; badge='<span class="ebvm-badge b-bad">Incorrecta</span>'; }
+      else if(o.es_correcta && !sel){ cls+=' missed revealed'; badge='<span class="ebvm-badge b-miss">Omitida</span>'; }
+      else { cls+=' revealed'; }
+    }
+    return `<div class="${cls}" onclick="ebvmToggleOption('${ebvmEsc(node.id)}','${ebvmEsc(o.id)}')">
+      <div class="t"><label style="display:flex;gap:.55rem;align-items:flex-start;cursor:pointer"><input type="checkbox" ${sel?'checked':''} ${st.confirmed?'disabled':''} onclick="event.stopPropagation();ebvmToggleOption('${ebvmEsc(node.id)}','${ebvmEsc(o.id)}')" style="margin-top:.2rem"> <span>${ebvmEsc(o.texto||o.text||'')}</span></label>${badge}</div>
+      <div class="j"><strong>Justificación:</strong> ${ebvmEsc(o.justificacion_clinica||'Sin justificación.')}${(o.puntos!=null?`<div style="margin-top:.25rem;color:#607169">Puntos: ${ebvmEsc(o.puntos)}</div>`:'')}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+function ebvmToggleOption(nodeId,optId){ const st=ebvmStore.state.nodesById[nodeId]; if(!st||st.confirmed) return; const i=st.selectedIds.indexOf(optId); if(i>=0) st.selectedIds.splice(i,1); else st.selectedIds.push(optId); ebvmRenderNode(); }
+
+function ebvmRenderOrdered(node,st){
+  // build display list in current order: selected? we keep full list but selection separate
+  const optsById={}; st.options.forEach(o=>optsById[o.id]=o);
+  const order = st.orderIds.filter(id=>optsById[id]);
+  st.options.forEach(o=>{ if(!order.includes(o.id)) order.push(o.id); }); st.orderIds = order;
+  return `<div>${order.map((id,pos)=>{ const o=optsById[id]; if(!o) return ''; const sel=st.selectedIds.includes(id);
+    let cls='ebvm-order-item'; let badge=''; let just='';
+    if(st.confirmed){ if(o.es_correcta && sel){ cls+=''; badge='<span class="ebvm-badge b-ok">Seleccionada correcta</span>'; }
+      else if(!o.es_correcta && sel){ badge='<span class="ebvm-badge b-bad">Seleccionada incorrecta</span>'; }
+      else if(o.es_correcta && !sel){ badge='<span class="ebvm-badge b-miss">Correcta omitida</span>'; }
+      just = `<div class="ebvm-muted" style="margin-top:.35rem"><strong>Justificación:</strong> ${ebvmEsc(o.justificacion_clinica||'-')} (${ebvmEsc(o.puntos??0)} pts)</div>`;
+    }
+    return `<div class="${cls}" style="${st.confirmed && o.es_correcta && sel?'background:#ecf7f0;border-color:#7fc39a':''}${st.confirmed && !o.es_correcta && sel?'background:#fdebec;border-color:#e7a8ad':''}${st.confirmed && o.es_correcta && !sel?'background:#fff8e6;border-color:#e8cf8a':''}">
+      <div class="ebvm-order-pos">#${pos+1}</div>
+      <div style="flex:1">
+        <label style="display:flex;gap:.55rem;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" ${sel?'checked':''} ${st.confirmed?'disabled':''} onchange="ebvmToggleOrdered('${ebvmEsc(node.id)}','${ebvmEsc(id)}')" style="margin-top:.2rem">
+          <span style="font-size:.84rem;color:#24362d;line-height:1.45">${ebvmEsc(o.texto||'')} ${badge}</span>
+        </label>
+        ${just}
+      </div>
+      <div class="ebvm-order-actions">
+        <button class="ebvm-mini" ${st.confirmed||pos===0?'disabled':''} onclick="ebvmMoveOrdered('${ebvmEsc(node.id)}','${ebvmEsc(id)}',-1)">↑</button>
+        <button class="ebvm-mini" ${st.confirmed||pos===order.length-1?'disabled':''} onclick="ebvmMoveOrdered('${ebvmEsc(node.id)}','${ebvmEsc(id)}',1)">↓</button>
+      </div>
+    </div>`; }).join('')}</div>`;
+}
+function ebvmToggleOrdered(nodeId,optId){ const st=ebvmStore.state.nodesById[nodeId]; if(!st||st.confirmed) return; const i=st.selectedIds.indexOf(optId); if(i>=0) st.selectedIds.splice(i,1); else st.selectedIds.push(optId); ebvmRenderNode(); }
+function ebvmMoveOrdered(nodeId,optId,dir){ const st=ebvmStore.state.nodesById[nodeId]; if(!st||st.confirmed) return; const arr=st.orderIds; const i=arr.indexOf(optId); const j=i+dir; if(i<0||j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]]; ebvmRenderNode(); }
+function ebvmRenderMasterList(node,st){
+  const opts = node.opciones_desplegable || ['Sin asignar / No aplica'];
+  const rows = node.filas_romanos || [];
+  return `<div style="overflow:auto"><div style="min-width:520px">
+    <div class="ebvm-row" style="font-size:.68rem;font-weight:700;color:#5f6f66;text-transform:uppercase;border-bottom:1px solid #dbe5df;padding-bottom:.35rem">
+      <div>Romano</div><div>Problema asociado</div><div>Plan diagnóstico</div>
+    </div>
+    ${rows.map(r=>{
+      const val = st.selects[r.romano] ?? (opts[0]||'');
+      let fb='';
+      if(st.confirmed){
+        const ok = val === r.respuesta_correcta;
+        fb = `<div style="grid-column:1/-1;margin-top:-.2rem;margin-bottom:.2rem;font-size:.74rem;color:${ok?'#165B2B':'#8a1f2b'}"><strong>${ok?'Correcto':'Incorrecto'}.</strong> Respuesta correcta: ${ebvmEsc(r.respuesta_correcta)} ${ok?`(+${ebvmEsc(r.puntos_correcta)} pts)`:`(${ebvmEsc(r.puntos_incorrecta)} pts)`}</div>`;
+      }
+      return `<div class="ebvm-row">
+        <div class="ebvm-roman">${ebvmEsc(r.romano)}</div>
+        <div style="font-size:.82rem;color:#2a3a33">${ebvmEsc(r.problema_asociado||'-')}</div>
+        <div><select class="ebvm-select" ${st.confirmed?'disabled':''} onchange="ebvmSetSelect('${ebvmEsc(node.id)}','${ebvmEsc(r.romano)}',this.value)">${opts.map(o=>`<option value="${ebvmEsc(o)}" ${o===val?'selected':''}>${ebvmEsc(o)}</option>`).join('')}</select></div>
+        ${fb}
+      </div>`;
+    }).join('')}
+  </div></div>`;
+}
+function ebvmSetSelect(nodeId,rom,val){ const st=ebvmStore.state.nodesById[nodeId]; if(!st||st.confirmed) return; st.selects[rom]=val; }
+
+function ebvmRenderExams(node,st){
+  const exams = node.examenes_disponibles || [];
+  const done = new Set(st.examsDoneIds||[]);
+  const current = new Set(st.currentRoundIds||[]);
+  let html = `<div class="ebvm-muted" style="margin-bottom:.6rem">Ronda actual: <strong>#${st.examRound}</strong>. Selecciona exámenes para solicitar en esta ronda.</div>`;
+  html += `<div class="ebvm-card" style="padding:.75rem;background:#fbfdfc"><div class="ebvm-label">Exámenes disponibles</div>`;
+  html += exams.map(ex=>{
+    const isDone = done.has(ex.id);
+    const isSel = current.has(ex.id);
+    return `<div class="ebvm-exam">
+      <input type="checkbox" ${isDone?'disabled':''} ${isSel||isDone?'checked':''} onchange="ebvmToggleExam('${ebvmEsc(node.id)}','${ebvmEsc(ex.id)}',this.checked)" style="margin-top:.2rem">
+      <div style="flex:1">
+        <div style="font-size:.83rem;color:#24362d;font-weight:${isDone?'600':'500'}">${ebvmEsc(ex.nombre||ex.id)} ${isDone?'<span class="ebvm-badge b-ok">Solicitado</span>':''}</div>
+        <div class="ebvm-muted">${isDone?'Ya solicitado en una ronda anterior.':''}</div>
+      </div>
+    </div>`;
+  }).join('');
+  html += `</div>`;
+  html += `<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+    <button class="ebvm-btn ebvm-btn-secondary" ${st.examFinalized?'disabled':''} onclick="ebvmCompleteExamRound('${ebvmEsc(node.id)}')">Ver resultados de ronda #${st.examRound}</button>
+    <button class="ebvm-btn ebvm-btn-amber" ${st.examFinalized || st.examResults.length===0 ?'disabled':''} onclick="ebvmStartNextExamRound('${ebvmEsc(node.id)}')">+ Solicitar exámenes adicionales (Ronda #${st.examRound + (st.currentRoundIds.length?0:0)})</button>
+    <button class="ebvm-btn ebvm-btn-primary" ${st.examFinalized?'disabled':''} onclick="ebvmFinalizeExams('${ebvmEsc(node.id)}')">Finalizar exámenes y pasar a diagnóstico definitivo</button>
+  </div>`;
+  if(st.examResults.length){
+    html += `<div style="margin-top:.8rem"><div class="ebvm-label">Resultados desbloqueados</div>`;
+    html += st.examResults.map(r=>`<div class="ebvm-result"><div class="rname">Ronda ${r.round}: ${ebvmEsc(r.name)} ${r.pivot?'<span class="ebvm-badge b-ok">Pivote</span>':''}</div><div class="rval">${ebvmEsc(r.resultado||'-')}</div><div class="ebvm-muted" style="margin-top:.25rem">Puntos otorgados: ${ebvmEsc(r.puntosAwarded)}</div></div>`).join('');
+    html += `</div>`;
+  }
+  if(st.examFinalized) html += `<div class="ebvm-feedback" style="margin-top:.75rem"><h4>Exámenes finalizados</h4><div>Ya puedes continuar a la siguiente sección. Puntaje de exámenes registrado: <strong>${ebvmEsc(st.lastPoints)}</strong>.</div></div>`;
+  return html;
+}
+function ebvmToggleExam(nodeId,examId,checked){ const st=ebvmStore.state.nodesById[nodeId]; if(!st||st.examFinalized) return; if(st.examsDoneIds.includes(examId)) return; const arr=st.currentRoundIds; const i=arr.indexOf(examId); if(checked && i<0) arr.push(examId); if(!checked && i>=0) arr.splice(i,1); }
+function ebvmCompleteExamRound(nodeId){
+  const {node,st}=ebvmCurrentNodeState(); if(node.id!==nodeId) return; if(st.examFinalized) return;
+  const exams=(node.examenes_disponibles||[]); const picked=st.currentRoundIds.slice();
+  if(!picked.length){ ebvmSetMsg('Selecciona al menos un examen para completar la ronda.', false); return; }
+  picked.forEach(id=>{
+    if(st.examsDoneIds.includes(id)) return;
+    const ex=exams.find(e=>e.id===id); if(!ex) return;
+    let puntosAwarded = Number(ex.puntos||0);
+    let pivot=false;
+    if(node.examen_pivote_id && id===node.examen_pivote_id && !st.pivotAwarded){
+      pivot=true; st.pivotAwarded=true;
+      puntosAwarded = Number(st.examRound===1 ? node.puntos_examen_pivote_ronda_1 : node.puntos_examen_pivote_ronda_posterior);
+      // if pivot also has puntos and bonus is different, spec states "aplica puntos_examen_pivote..." so use that as award for pivot.
+    }
+    st.examsDoneIds.push(id);
+    st.examResults.push({id, name:ex.nombre||id, resultado:ex.resultado||'', round:st.examRound, puntosAwarded, pivot});
+  });
+  st.currentRoundIds=[];
+  // Do not auto-increment round until they ask for additional exams.
+  ebvmSetMsg('Ronda completada. Revisa resultados.', true);
+  ebvmRender();
+}
+function ebvmStartNextExamRound(nodeId){ const {node,st}=ebvmCurrentNodeState(); if(node.id!==nodeId||st.examFinalized) return; if(st.currentRoundIds.length){ ebvmSetMsg('Primero completa la ronda actual.', false); return; } st.examRound += 1; ebvmSetMsg(`Ronda #${st.examRound} lista.`, true); ebvmRender(); }
+function ebvmFinalizeExams(nodeId){
+  const {node,st}=ebvmCurrentNodeState(); if(node.id!==nodeId||st.examFinalized) return;
+  // if there are selected exams not completed, complete them as current round
+  if(st.currentRoundIds.length){ ebvmCompleteExamRound(nodeId); const st2=ebvmStore.state.nodesById[nodeId]; if(st2.currentRoundIds.length) return; }
+  const total = st.examResults.reduce((s,r)=>s+Number(r.puntosAwarded||0),0);
+  st.lastPoints = total;
+  if(!st.officialRecorded){ st.officialPoints = total; st.officialRecorded = true; }
+  st.examFinalized = true; st.confirmed = true; st.revealed = true;
+  // findings: show all exam results (true info requested by user? exam results are unlocked when viewed)
+  ebvmRecordFindings(st,node, st.examResults.map(r=>`${r.name}: ${r.resultado}`));
+  st.feedbackHtml = `<div class="ebvm-feedback"><h4>Retroalimentación</h4><div>${ebvmEsc(node.retroalimentacion_nodo?.correcto || 'Sección de exámenes completada.')}</div></div>`;
+  ebvmSetMsg('Exámenes finalizados. Puntaje oficial registrado para esta sección.', true);
+  ebvmRender();
+}
+function ebvmRenderSubpanels(node,st){
+  const srcId = node.origen_seleccion || 'paso_8a_seleccion_tratamiento';
+  const src = ebvmStore.state.nodesById[srcId];
+  const selectedTx = (src?.selectedIds||[]).slice();
+  // show only subpanels for selected treatments
+  const panels = (node.subpaneles_tratamientos||[]).filter(p=>selectedTx.includes(p.tratamiento_id));
+  if(!selectedTx.length){
+    return `<div class="ebvm-muted">No seleccionaste tratamientos en el paso 8A. Vuelve al paso anterior y selecciona al menos un tratamiento para dosificar.</div>`;
+  }
+  if(!panels.length){
+    return `<div class="ebvm-muted">Los tratamientos seleccionados no tienen subpaneles configurados en este caso.</div>`;
+  }
+  // ensure subAnswers exist and option orders shuffled once
+  panels.forEach(p=>{
+    if(!st.subAnswers[p.tratamiento_id]) st.subAnswers[p.tratamiento_id] = {doseId:'',freqId:'',doseOpts:null,freqOpts:null};
+    const a = st.subAnswers[p.tratamiento_id];
+    if(!a.doseOpts){ const opts = (p.pregunta_dosis_total?.opciones||[]).map(x=>ebvmDeepClone(x)); a.doseOpts = (p.pregunta_dosis_total?.mezclar_opciones ? ebvmShuffle(opts) : opts); }
+    if(!a.freqOpts){ const opts = (p.pregunta_frecuencia?.opciones||[]).map(x=>ebvmDeepClone(x)); a.freqOpts = (p.pregunta_frecuencia?.mezclar_opciones ? ebvmShuffle(opts) : opts); }
+  });
+  return panels.map(p=>{
+    const a = st.subAnswers[p.tratamiento_id];
+    const doseQ = p.pregunta_dosis_total||{texto:'Dosis',opciones:[]};
+    const freqQ = p.pregunta_frecuencia||{texto:'Frecuencia',opciones:[]};
+    const indicated = !!p.es_tratamiento_indicado;
+    const badge = indicated ? '<span class="ebvm-badge b-ok">Tratamiento indicado</span>' : '<span class="ebvm-badge b-bad">No indicado</span>';
+    const renderQ = (q, opts, kind)=>{
+      return `<div class="ebvm-q">${ebvmEsc(q.texto||'')}</div>` + opts.map(o=>{
+        const checked = (kind==='dose'?a.doseId:a.freqId) === o.id;
+        let cls='ebvm-opt' + (checked?' selected':''); let mark='';
+        if(st.confirmed){
+          const isSel = checked;
+          if(o.es_correcta && isSel){ cls+=' correct revealed'; mark='<span class="ebvm-badge b-ok">Correcta</span>'; }
+          else if(!o.es_correcta && isSel){ cls+=' incorrect revealed'; mark='<span class="ebvm-badge b-bad">Incorrecta</span>'; }
+          else if(o.es_correcta && !isSel){ cls+=' missed revealed'; mark='<span class="ebvm-badge b-miss">Opción correcta</span>'; }
+          else { cls+=' revealed'; }
+        }
+        return `<div class="${cls}" onclick="ebvmSetSubAnswer('${ebvmEsc(node.id)}','${ebvmEsc(p.tratamiento_id)}','${kind}','${ebvmEsc(o.id)}')">
+          <div class="t"><label style="display:flex;gap:.55rem;align-items:flex-start;cursor:pointer"><input type="radio" name="ebvm_${ebvmEsc(p.tratamiento_id)}_${kind}" ${checked?'checked':''} ${st.confirmed?'disabled':''} onclick="event.stopPropagation();ebvmSetSubAnswer('${ebvmEsc(node.id)}','${ebvmEsc(p.tratamiento_id)}','${kind}','${ebvmEsc(o.id)}')" style="margin-top:.2rem"><span>${ebvmEsc(o.texto||'')}</span></label> ${mark}</div>
+          <div class="j"><strong>Justificación:</strong> ${ebvmEsc(o.justificacion_clinica||'-')} ${o.puntos!=null?`<span style="color:#607169">(${ebvmEsc(o.puntos)} pts)</span>`:''}</div>
+        </div>`;
+      }).join('');
+    };
+    return `<div class="ebvm-subpanel">
+      <div class="st">${ebvmEsc(p.nombre||p.tratamiento_id)} ${st.confirmed?badge:''}</div>
+      <div class="sm">
+        <strong>Peso:</strong> ${ebvmEsc(p.peso_kg ?? '-')} kg &nbsp;|&nbsp; <strong>Dosis básica:</strong> ${ebvmEsc(p.dosis_basica || '-')} &nbsp;|&nbsp; <strong>Concentración:</strong> ${ebvmEsc(p.concentracion || '-')}<br>
+        <strong>Vía:</strong> ${ebvmEsc(p.via_administracion || '-')}
+        ${st.confirmed ? `<div style="margin-top:.35rem"><strong>Motivo/indicación:</strong> ${ebvmEsc(p.motivo_indicacion || '-')}</div>`:''}
+      </div>
+      ${renderQ(doseQ,a.doseOpts,'dose')}
+      ${renderQ(freqQ,a.freqOpts,'freq')}
+    </div>`;
+  }).join('');
+}
+function ebvmSetSubAnswer(nodeId, txId, kind, optId){ const st=ebvmStore.state.nodesById[nodeId]; if(!st||st.confirmed) return; if(!st.subAnswers[txId]) st.subAnswers[txId]={doseId:'',freqId:'',doseOpts:null,freqOpts:null}; if(kind==='dose') st.subAnswers[txId].doseId = optId; else st.subAnswers[txId].freqId = optId; ebvmRenderNode(); }
+function ebvmRenderClosure(node,st){
+  const total = ebvmTotalOfficial();
+  const max = ebvmMax();
+  const pct = max>0 ? (total/max)*100 : 0;
+  // determine scenario
+  let scenario = (node.escenarios_evolucion||[]).find(s=> pct >= Number(s.min_pct) && pct <= Number(s.max_pct));
+  if(!scenario){
+    // fallback by rules: >=80, >=50 <80, <50
+    if(pct>=80) scenario = (node.escenarios_evolucion||[]).find(s=>Number(s.min_pct)===80) || {titulo:'Evolución favorable',narrativa_evolucion:'Buen desempeño.',retroalimentacion_senior:'Buen trabajo.'};
+    else if(pct>=50) scenario = (node.escenarios_evolucion||[]).find(s=>Number(s.min_pct)===50) || {titulo:'Evolución parcial',narrativa_evolucion:'Desempeño intermedio.',retroalimentacion_senior:'Puedes mejorar.'};
+    else scenario = (node.escenarios_evolucion||[]).find(s=>Number(s.min_pct)===0) || {titulo:'Evolución desfavorable',narrativa_evolucion:'Desempeño bajo.',retroalimentacion_senior:'Revisa el abordaje.'};
+  }
+  // warnings: selected non-indicated in step 8A
+  const src = ebvmStore.state.nodesById['paso_8a_seleccion_tratamiento'];
+  const bad = [];
+  if(src && src.confirmed){
+    (src.options||[]).forEach(o=>{ if(src.selectedIds.includes(o.id) && o.es_correcta===false) bad.push(o.texto||o.id); });
+  }
+  return `<div class="ebvm-kpi">
+      <div class="k"><div class="n">${total} / ${max}</div><div class="l">Puntaje oficial</div></div>
+      <div class="k"><div class="n">${pct.toFixed(1)}%</div><div class="l">Porcentaje final</div></div>
+      <div class="k"><div class="n">${ebvmEsc(scenario.titulo||'Escenario')}</div><div class="l">Resultado</div></div>
+    </div>
+    <div class="ebvm-feedback" style="margin-top:.8rem"><h4>${ebvmEsc(scenario.titulo||'Evolución')}</h4><div style="margin-bottom:.5rem">${ebvmEsc(scenario.narrativa_evolucion||'')}</div><div><strong>Retroalimentación senior:</strong> ${ebvmEsc(scenario.retroalimentacion_senior||'')}</div></div>
+    ${bad.length?`<div class="ebvm-warn"><strong>Advertencias terapéuticas:</strong> seleccionaste fármacos/tratamientos no indicados en el paso 8A: <ul style="margin:.35rem 0 0 1rem">${bad.map(x=>`<li>${ebvmEsc(x)}</li>`).join('')}</ul></div>`:`<div class="ebvm-muted" style="margin-top:.6rem">No se detectaron tratamientos no indicados seleccionados en el paso 8A.</div>`}
+    <div class="ebvm-muted" style="margin-top:.7rem">Este cierre se calcula con el puntaje oficial registrado por sección (no cambia al corregir selecciones).</div>`;
+}
+function ebvmConfirm(){
+  const {node,st}=ebvmCurrentNodeState();
+  if(st.confirmed && st.officialRecorded && node.tipo_seleccion!=='examenes_rondas_infinitas'){
+    ebvmSetMsg('Esta sección ya está confirmada. Usa “Corregir selección…” para modificar sin cambiar el puntaje oficial.', false); return;
+  }
+  if(node.tipo_seleccion==='multiple') return ebvmConfirmMultiple(node,st);
+  if(node.tipo_seleccion==='multiple_ordenada') return ebvmConfirmOrdered(node,st);
+  if(node.tipo_seleccion==='lista_maestra_selectores') return ebvmConfirmMasterList(node,st);
+  if(node.tipo_seleccion==='examenes_rondas_infinitas') { ebvmSetMsg('En esta sección usa “Ver resultados de ronda”, “Solicitar exámenes adicionales” o “Finalizar exámenes…”.', false); return; }
+  if(node.tipo_interaccion==='subpaneles_dinamicos_por_seleccion_previa') return ebvmConfirmSubpanels(node,st);
+  if(node.tipo_interaccion==='evolucion_cierre' || node.id==='paso_9_evolucion_y_cierre'){
+    st.confirmed=true; st.revealed=true; st.lastPoints=0; if(!st.officialRecorded){ st.officialPoints=0; st.officialRecorded=true; }
+    st.feedbackHtml = `<div class="ebvm-feedback"><h4>Cierre registrado</h4><div>Has revisado la evolución final del caso.</div></div>`;
+    ebvmRender(); return;
+  }
+  ebvmSetMsg('Tipo de sección no soportado para confirmación.', false);
+}
+
+function ebvmFeedbackBlock(node, points, extraHtml){
+  const fb=node.retroalimentacion_nodo||{};
+  let tone = fb.correcto || 'Respuesta registrada.';
+  // heuristic
+  const maxPossible = (node.opciones||[]).filter(o=>o.es_correcta).reduce((s,o)=>s+Number(o.puntos||0),0) || 0;
+  if(maxPossible>0){
+    const ratio = points/maxPossible;
+    tone = ratio>=0.8 ? (fb.correcto||tone) : ratio>=0.4 ? (fb.parcial||fb.correcto||tone) : (fb.incorrecto||fb.parcial||tone);
+  }
+  return `<div class="ebvm-feedback"><h4>Retroalimentación de la sección</h4><div>${ebvmEsc(tone)}</div><div style="margin-top:.45rem"><strong>Puntaje de esta confirmación:</strong> ${ebvmEsc(points)} pts ${stHasOfficial(node)?'<span class="ebvm-muted">(el puntaje oficial no cambia si corriges)</span>':''}</div>${extraHtml||''}</div>`;
+}
+function stHasOfficial(node){ const st=ebvmStore.state.nodesById[node.id]; return st && st.officialRecorded; }
+
+function ebvmConfirmMultiple(node,st){
+  let points=0; const unlocked=[];
+  st.options.forEach(o=>{ if(st.selectedIds.includes(o.id)){ points += Number(o.puntos||0); if(o.es_correcta && o.desbloquea_info) unlocked.push(o.desbloquea_info); } });
+  st.lastPoints = points;
+  if(!st.officialRecorded){ st.officialPoints = points; st.officialRecorded = true; }
+  st.confirmed=true; st.revealed=true;
+  ebvmRecordFindings(st,node,unlocked);
+  st.feedbackHtml = ebvmFeedbackBlock(node, points, '');
+  ebvmSetMsg('Respuesta confirmada. Puntaje oficial registrado (solo primera confirmación).', true);
+  ebvmRender();
+}
+
+function ebvmConfirmOrdered(node,st){
+  let points=0; const unlocked=[];
+  st.options.forEach(o=>{ if(st.selectedIds.includes(o.id)){ points += Number(o.puntos||0); if(o.es_correcta && o.desbloquea_info) unlocked.push(o.desbloquea_info); } });
+  const selectedInOrder = st.orderIds.filter(id=>st.selectedIds.includes(id));
+  const correctOrder = (node.orden_correcto_ids||[]).slice();
+  const exact = correctOrder.length>0 && selectedInOrder.length===correctOrder.length && selectedInOrder.every((id,i)=>id===correctOrder[i]);
+  if(exact) points += Number(node.bonificacion_orden_exacto||0);
+  st.lastPoints = points;
+  if(!st.officialRecorded){ st.officialPoints = points; st.officialRecorded = true; }
+  st.confirmed=true; st.revealed=true;
+  ebvmRecordFindings(st,node,unlocked);
+  const extra = `<div style="margin-top:.5rem"><strong>Orden jerárquico:</strong> ${exact?'<span style="color:#165B2B">Exacto ✅</span>':'<span style="color:#8a1f2b">No exacto</span>'}
+    <div class="ebvm-muted" style="margin-top:.2rem">Tu orden: ${ebvmEsc(selectedInOrder.join(' → ')||'(sin selección)')}</div>
+    <div class="ebvm-muted">Orden correcto: ${ebvmEsc(correctOrder.join(' → ')||'-')}</div>
+    ${exact?`<div class="ebvm-muted">Bonificación por orden exacto: +${ebvmEsc(node.bonificacion_orden_exacto||0)} pts</div>`:''}
+  </div>`;
+  st.feedbackHtml = ebvmFeedbackBlock(node, points, extra);
+  ebvmSetMsg('Lista jerárquica confirmada.', true);
+  ebvmRender();
+}
+
+function ebvmConfirmMasterList(node,st){
+  let points=0; const unlocked=[];
+  (node.filas_romanos||[]).forEach(r=>{
+    const val = st.selects[r.romano] ?? ((node.opciones_desplegable||[])[0]||'');
+    const ok = val === r.respuesta_correcta;
+    points += Number(ok ? (r.puntos_correcta||0) : (r.puntos_incorrecta||0));
+    if(ok && val && val !== 'Sin asignar / No aplica') unlocked.push(`${r.romano}. ${r.problema_asociado}: ${val}`);
+  });
+  st.lastPoints = points;
+  if(!st.officialRecorded){ st.officialPoints = points; st.officialRecorded = true; }
+  st.confirmed=true; st.revealed=true;
+  ebvmRecordFindings(st,node,unlocked);
+  st.feedbackHtml = ebvmFeedbackBlock(node, points, '');
+  ebvmSetMsg('Asignaciones confirmadas.', true);
+  ebvmRender();
+}
+
+function ebvmConfirmSubpanels(node,st){
+  const srcId = node.origen_seleccion || 'paso_8a_seleccion_tratamiento';
+  const src = ebvmStore.state.nodesById[srcId];
+  const selectedTx = (src?.selectedIds||[]).slice();
+  const panels = (node.subpaneles_tratamientos||[]).filter(p=>selectedTx.includes(p.tratamiento_id));
+  if(!panels.length){ ebvmSetMsg('No hay tratamientos seleccionados para dosificar.', false); return; }
+  // validate all answered
+  for(const p of panels){
+    const a = st.subAnswers[p.tratamiento_id] || {};
+    if(!a.doseId || !a.freqId){ ebvmSetMsg('Responde dosis y frecuencia para cada tratamiento seleccionado antes de confirmar.', false); return; }
+  }
+  let points=0; const unlocked=[];
+  panels.forEach(p=>{
+    const a=st.subAnswers[p.tratamiento_id];
+    const doseOpt=(a.doseOpts||[]).find(o=>o.id===a.doseId);
+    const freqOpt=(a.freqOpts||[]).find(o=>o.id===a.freqId);
+    if(doseOpt) points += Number(doseOpt.puntos||0);
+    if(freqOpt) points += Number(freqOpt.puntos||0);
+    // unlocked info: include indicated treatments with correct? maybe when indicated and both correct
+    const doseOk = !!doseOpt?.es_correcta; const freqOk = !!freqOpt?.es_correcta;
+    if(p.es_tratamiento_indicado && doseOk && freqOk) unlocked.push(`${p.nombre}: dosis/frecuencia correctas.`);
+    else if(!p.es_tratamiento_indicado && doseOk && freqOk) unlocked.push(`${p.nombre}: decisión segura registrada.`);
+  });
+  st.lastPoints = points;
+  if(!st.officialRecorded){ st.officialPoints = points; st.officialRecorded = true; }
+  st.confirmed=true; st.revealed=true;
+  ebvmRecordFindings(st,node,unlocked);
+  st.feedbackHtml = ebvmFeedbackBlock(node, points, '');
+  ebvmSetMsg('Dosificación/frecuencia confirmada.', true);
+  ebvmRender();
+}
+
+function ebvmCorrectionMode(){
+  const {node,st}=ebvmCurrentNodeState();
+  if(!st.confirmed) return;
+  st.confirmed=false; st.revealed=false; st.feedbackHtml='';
+  // clear findings from this node and dependent consequences (esp. for step 8A affecting 8B)
+  ebvmStore.state.findings = ebvmStore.state.findings.filter(f=>f.nodeId !== node.id);
+  // if correcting 8A, also clear 8B answers confirmation/findings but keep official points
+  if(node.id==='paso_8a_seleccion_tratamiento'){
+    const n8b = ebvmStore.state.nodesById['paso_8b_dosis_frecuencia'];
+    if(n8b){ n8b.confirmed=false; n8b.revealed=false; n8b.feedbackHtml=''; n8b.subAnswers={}; ebvmStore.state.findings = ebvmStore.state.findings.filter(f=>f.nodeId !== 'paso_8b_dosis_frecuencia'); }
+  }
+  // if correcting exam node, reopen exam but preserve official? official must not change; easier to keep exam results but allow adding? spec says "reabre la sección para modificar selecciones..." - for exams we clear current round selection only
+  if(node.tipo_seleccion==='examenes_rondas_infinitas'){
+    // reopen: allow adding more rounds or changing current selection, but don't erase history; keep official recorded
+    st.examFinalized=false; st.currentRoundIds=[];
+  }
+  // for subpanels keep selected answers so user can modify
+  ebvmSetMsg('Modo corrección activo: puedes modificar la selección. El puntaje oficial de esta sección NO cambiará.', true);
+  ebvmRender();
+}
+function ebvmPrev(){ ebvmEnsureState(); if(ebvmStore.state.nodeIndex>0){ ebvmStore.state.nodeIndex--; ebvmSetMsg(''); ebvmRender(); } }
+function ebvmNext(){ const {nodes}=ebvmCurrentNodeState(); if(ebvmStore.state.nodeIndex < nodes.length-1){ ebvmStore.state.nodeIndex++; ebvmSetMsg(''); ebvmRender(); } else { ebvmSetMsg('Ya estás en la última sección.', false); } }
+
+function ebvmRender(){
+  const screen=document.getElementById('screen-simulador-ebvm'); if(!screen) return;
+  ebvmEnsureState();
+  const c=ebvmGetActiveCase(); if(!c) return;
+  // update case selector without losing filter
+  ebvmApplyFiltersRenderOnly();
+  ebvmRenderPatient();
+  ebvmRenderProgress();
+  ebvmRenderNode();
+  ebvmRenderFindings();
+}
+
+function ebvmApplyFiltersRenderOnly(){
+  const cat = document.getElementById('ebvm-filter-cat')?.value || 'all';
+  const lvl = document.getElementById('ebvm-filter-level')?.value || 'all';
+  const sel = document.getElementById('ebvm-case-select'); if(!sel) return;
+  const active=ebvmGetActiveCase();
+  const cases = ebvmStore.cases.filter(c=>{ const cc=c.caso_clinico||{}; const catOk = cat==='all' || cc.categoria_id===cat; const lvlOk = lvl==='all' || String(cc.nivel_dificultad)===String(lvl); return catOk && lvlOk; });
+  const list = cases.length?cases:ebvmStore.cases;
+  sel.innerHTML = list.map(c=>`<option value="${ebvmEsc(c.caso_clinico.id_caso)}">${ebvmEsc(c.caso_clinico.nombre||'Caso')} — ${ebvmEsc(ebvmCatLabel(c.caso_clinico.categoria_id))} — N${ebvmEsc(c.caso_clinico.nivel_dificultad||'?')}</option>`).join('');
+  if(active) sel.value = active.caso_clinico.id_caso;
+}
+
+// override ebvmApplyFilters to also render when user changes filter
+const _ebvmApplyFiltersCore = ebvmApplyFilters;
+ebvmApplyFilters = function(){ _ebvmApplyFiltersCore(); };
+
+function renderSimEbvmScreen(){ ebvmRender(); }
+
+function ebvmLoadFromText(){
+  const ta=document.getElementById('ebvm-json-input'); if(!ta) return;
+  try{
+    const raw = JSON.parse(ta.value);
+    const norm = ebvmNormalizeCase(raw);
+    // replace if same id
+    const id = norm.caso_clinico.id_caso;
+    const i = ebvmStore.cases.findIndex(c=>c.caso_clinico.id_caso===id);
+    if(i>=0) ebvmStore.cases[i]=norm; else ebvmStore.cases.push(norm);
+    ebvmStore.activeId = id;
+    ebvmStore.state = ebvmBuildState(norm);
+    ebvmLoadMsg('Caso JSON cargado correctamente.', true);
+    ebvmSetMsg('Caso cargado. Puedes comenzar.', true);
+    ebvmRender();
+  }catch(e){ ebvmLoadMsg('Error al cargar JSON: ' + (e.message||e), false); }
+}
+function ebvmLoadFile(input){
+  const f=input?.files?.[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=()=>{ const ta=document.getElementById('ebvm-json-input'); if(ta) ta.value = String(reader.result||''); ebvmLoadFromText(); input.value=''; };
+  reader.onerror=()=>ebvmLoadMsg('No se pudo leer el archivo.', false);
+  reader.readAsText(f);
+}
+function ebvmCopyTemplate(){
+  const tpl = {
+    version_schema:'3.0.0',
+    app_config:{reglas_puntuacion:{puntaje_maximo_caso:1200}},
+    caso_clinico:{id_caso:'nuevo-caso-001',nombre:'Paciente',especie:'',raza:'',sexo:'',edad:'',peso_kg:0,condicion_corporal:'',categoria_id:'pequenos_animales',nivel_dificultad:1,flujo_ebvm:{nodos:[]}}
+  };
+  const txt = JSON.stringify(tpl,null,2);
+  const ta=document.getElementById('ebvm-json-input'); if(ta) ta.value = txt;
+  navigator.clipboard?.writeText(txt).catch(()=>{});
+  ebvmLoadMsg('Plantilla base copiada al área de texto.', true);
+}
 </script>
 </body>
 </html>
