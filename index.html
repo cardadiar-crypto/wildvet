@@ -566,16 +566,7 @@ textarea.form-control{resize:vertical;min-height:70px}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg>
         </div>
       </div>
-      <div class="calc-option" style="text-align:left;padding:.9rem" onclick="showScreen('calc-presiones')">
-        <div style="display:flex;align-items:center;gap:.6rem">
-          <span style="font-size:1.6rem">&#x1FA7A;</span>
-          <div style="flex:1">
-            <div style="font-size:.82rem;font-weight:700">Presiones arteriales</div>
-            <div style="font-size:.72rem;color:var(--txt3)">Registra tomas y calcula el promedio autom&aacute;ticamente</div>
-          </div>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg>
-        </div>
-      </div>      <div class="calc-option" style="text-align:left;padding:.9rem" onclick="showScreen('calc-tratamientos')">
+      <div class="calc-option" style="text-align:left;padding:.9rem" onclick="showScreen('calc-tratamientos')">
         <div style="display:flex;align-items:center;gap:.6rem">
           <span style="font-size:1.6rem">💊</span>
           <div style="flex:1">
@@ -668,64 +659,6 @@ textarea.form-control{resize:vertical;min-height:70px}
     <div id="calc-frecuencias-container"></div>
   </div>
 
-  <!-- CALCULADORA PRESIONES ARTERIALES -->
-  <div id="screen-calc-presiones" class="screen">
-    <div class="flex-between mb-2">
-      <h2 style="font-size:1.1rem;font-weight:700">&#x1FA7A; Presiones arteriales</h2>
-      <button class="btn btn-secondary btn-sm" onclick="showScreen('calculadoras')">&#8592; Calculadoras</button>
-    </div>
-    <p style="font-size:.82rem;color:var(--txt3);margin-bottom:1rem">Registra las tomas de presi&oacute;n arterial y calcula el promedio. Se aceptan n&uacute;meros con punto o coma.</p>
-
-    <div class="card" style="padding:1rem;margin-bottom:1rem">
-      <div class="fluid-input-group" style="margin-bottom:.75rem">
-        <label>Nombre del paciente (opcional)</label>
-        <input type="text" id="pa-paciente" placeholder="Ej: Luna" autocomplete="off">
-      </div>
-
-      <div style="overflow:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:320px">
-          <thead>
-            <tr style="text-align:left;font-size:.72rem;color:var(--txt3);text-transform:uppercase;letter-spacing:.04em">
-              <th style="padding:.35rem .25rem;width:42px">#</th>
-              <th style="padding:.35rem .25rem">Sist&oacute;lica</th>
-              <th style="padding:.35rem .25rem">Diast&oacute;lica</th>
-              <th style="padding:.35rem .25rem">Media</th>
-              <th style="padding:.35rem .25rem;width:40px"></th>
-            </tr>
-          </thead>
-          <tbody id="pa-rows"></tbody>
-        </table>
-      </div>
-
-      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.85rem">
-        <button class="btn btn-secondary btn-sm" type="button" onclick="paAddRow()">+ Agregar fila</button>
-        <button class="btn btn-primary btn-sm" type="button" onclick="paCalcularPromedio()">Promediar</button>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="paLimpiar()">Limpiar</button>
-      </div>
-      <div id="pa-msg" style="margin-top:.6rem;font-size:.78rem;color:var(--txt3)"></div>
-    </div>
-
-    <div id="pa-resultado" style="display:none;margin-bottom:1rem">
-      <div class="card" style="padding:1rem">
-        <div style="font-size:.82rem;font-weight:700;color:var(--g6);margin-bottom:.6rem">Promedio</div>
-        <div class="fluid-result-grid">
-          <div class="fluid-result-card"><div class="fluid-result-label">Sist&oacute;lica</div><div class="fluid-result-value" id="pa-prom-sis">-</div><div class="fluid-result-unit">mmHg</div></div>
-          <div class="fluid-result-card"><div class="fluid-result-label">Diast&oacute;lica</div><div class="fluid-result-value" id="pa-prom-dia">-</div><div class="fluid-result-unit">mmHg</div></div>
-          <div class="fluid-result-card"><div class="fluid-result-label">Media</div><div class="fluid-result-value" id="pa-prom-med">-</div><div class="fluid-result-unit">mmHg</div></div>
-          <div class="fluid-result-card"><div class="fluid-result-label">Tomas usadas</div><div class="fluid-result-value" id="pa-prom-n">-</div><div class="fluid-result-unit">filas con datos</div></div>
-        </div>
-        <div id="pa-prom-meta" style="font-size:.74rem;color:var(--txt3)"></div>
-      </div>
-    </div>
-
-    <div class="card" style="padding:1rem">
-      <div class="flex-between" style="margin-bottom:.6rem;gap:.5rem;align-items:center">
-        <div style="font-size:.82rem;font-weight:700;color:var(--g6)">Historial de promedios</div>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="paBorrarHistorial()">Borrar historial</button>
-      </div>
-      <div id="pa-historial"></div>
-    </div>
-  </div>
   <!-- CALCULADORAS NUTRICIONALES -->
   <div id="screen-nutricion-calc" class="screen">
     <div class="flex-between mb-2">
@@ -870,13 +803,11 @@ textarea.form-control{resize:vertical;min-height:70px}
           </select>
         </div>
         <div style="flex:1;min-width:220px">
-          <div class="ebvm-label">Casos guardados</div>
+          <div class="ebvm-label">Caso cargado</div>
           <select id="ebvm-case-select" class="ebvm-select" onchange="ebvmSelectCase(this.value)"></select>
-          <div id="ebvm-saved-cases" style="margin-top:.55rem;display:flex;flex-direction:column;gap:.35rem"></div>
         </div>
-        <div style="display:flex;gap:.4rem;align-items:flex-end;flex-wrap:wrap">
+        <div>
           <button class="ebvm-btn ebvm-btn-amber" onclick="ebvmResetCase()">Reiniciar Caso</button>
-          <button class="ebvm-btn ebvm-btn-soft" onclick="ebvmDeleteCurrentCase()" style="border-color:#e7caca;color:#8a1f2b;background:#fff8f8">Eliminar caso</button>
         </div>
       </div>
     </div>
@@ -3833,7 +3764,6 @@ function showScreen(name, trackNav=true) {
   if (name==='recintos') { renderRecintosScreen(); }
   if (name==='nutricion-calc') { renderNutricionCalcScreen(); }
   if (name==='calc-fluidoterapia') { renderFluidoterapiaCalcScreen(); }
-  if (name==='calc-presiones') { renderCalcPresionesScreen(); }
   if (name==='calc-tratamientos') { renderCalcTratamientosScreen(); }
   if (name==='calc-diluciones') { renderCalcDilucionesScreen(); }
   if (name==='calc-frecuencias') { renderCalcFrecuenciasScreen(); }
@@ -8256,198 +8186,6 @@ function aproxGoteo(r) {
   }
   const k = Math.max(1, Math.round(1 / r));
   return { w: Math.max(1, Math.round(r * k)), k };
-}
-
-/* ===== Presiones arteriales ===== */
-const PA_STORAGE_KEY = 'wildvet_pa_historial_v1';
-function paParseNum(v){
-  if(v==null) return null;
-  const s = String(v).trim().replace(',', '.');
-  if(!s) return null;
-  if(!/^-?\d+(\.\d+)?$/.test(s)) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
-}
-function paLoadHist(){
-  try { const raw = localStorage.getItem(PA_STORAGE_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr)?arr:[]; } catch(_){ return []; }
-}
-function paSaveHist(arr){ localStorage.setItem(PA_STORAGE_KEY, JSON.stringify(arr||[])); }
-function paNextUnnamedName(hist){
-  let maxN = 0;
-  (hist||[]).forEach(h=>{
-    const m = String(h?.displayName||'').match(/^presiones\s+(\d+)$/i);
-    if(m){ const n = parseInt(m[1],10); if(n>maxN) maxN=n; }
-  });
-  return 'presiones ' + (maxN+1);
-}
-function paFmtNum(n){
-  if(n==null || !Number.isFinite(n)) return '-';
-  const r = Math.round(n*100)/100;
-  return (Object.is(r, -0) ? 0 : r).toString().replace('.', ',');
-}
-function paNowTimeLabel(){
-  const d = new Date();
-  const hh = String(d.getHours()).padStart(2,'0');
-  const mm = String(d.getMinutes()).padStart(2,'0');
-  const dd = String(d.getDate()).padStart(2,'0');
-  const mo = String(d.getMonth()+1).padStart(2,'0');
-  const yy = d.getFullYear();
-  return `${dd}/${mo}/${yy} ${hh}:${mm}`;
-}
-function paGetRowValues(){
-  const tbody = document.getElementById('pa-rows');
-  if(!tbody) return [];
-  return Array.from(tbody.querySelectorAll('tr[data-pa-row]')).map(tr=>({
-    sis: tr.querySelector('[data-field="sis"]')?.value || '',
-    dia: tr.querySelector('[data-field="dia"]')?.value || '',
-    med: tr.querySelector('[data-field="med"]')?.value || ''
-  }));
-}
-function paRowHasData(r){
-  return !!(String(r?.sis||'').trim() || String(r?.dia||'').trim() || String(r?.med||'').trim());
-}
-function paRenderRows(rows){
-  const tbody = document.getElementById('pa-rows');
-  if(!tbody) return;
-  const list = (rows && rows.length) ? rows : [{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''}];
-  tbody.innerHTML = list.map((r,i)=>`
-    <tr data-pa-row>
-      <td style="padding:.3rem .25rem;font-size:.76rem;color:var(--txt3);font-weight:700">${i+1}</td>
-      <td style="padding:.3rem .25rem"><input data-field="sis" type="text" inputmode="decimal" value="${String(r.sis??'').replace(/"/g,'&quot;')}" placeholder="ej. 120" style="width:100%;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:.45rem .5rem;font-size:.82rem;color:var(--txt)"></td>
-      <td style="padding:.3rem .25rem"><input data-field="dia" type="text" inputmode="decimal" value="${String(r.dia??'').replace(/"/g,'&quot;')}" placeholder="ej. 80" style="width:100%;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:.45rem .5rem;font-size:.82rem;color:var(--txt)"></td>
-      <td style="padding:.3rem .25rem"><input data-field="med" type="text" inputmode="decimal" value="${String(r.med??'').replace(/"/g,'&quot;')}" placeholder="ej. 93" style="width:100%;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:.45rem .5rem;font-size:.82rem;color:var(--txt)"></td>
-      <td style="padding:.3rem .25rem;text-align:center"><button type="button" class="btn btn-secondary btn-sm" onclick="paRemoveRow(this)" title="Quitar fila" style="padding:.25rem .45rem;min-width:32px">x</button></td>
-    </tr>`).join('');
-}
-function paAddRow(values){
-  const rows = paGetRowValues();
-  rows.push(values || {sis:'',dia:'',med:''});
-  paRenderRows(rows);
-}
-function paRemoveRow(btn){
-  const rows = paGetRowValues();
-  const tr = btn?.closest ? btn.closest('tr[data-pa-row]') : null;
-  const tbody = document.getElementById('pa-rows');
-  if(!tr || !tbody) return;
-  const idx = Array.from(tbody.querySelectorAll('tr[data-pa-row]')).indexOf(tr);
-  if(idx>=0) rows.splice(idx,1);
-  paRenderRows(rows.length ? rows : [{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''}]);
-}
-function paSetMsg(msg, isErr){
-  const el = document.getElementById('pa-msg');
-  if(!el) return;
-  el.style.color = isErr ? '#b42318' : 'var(--txt3)';
-  el.textContent = msg || '';
-}
-function paCalcularPromedio(){
-  const allRows = paGetRowValues();
-  const used = allRows.map((r,idx)=>({ ...r, _idx: idx })).filter(paRowHasData);
-  if(!used.length){ paSetMsg('Ingresa al menos una fila con datos para calcular el promedio.', true); return; }
-  // validar formato numérico en filas usadas
-  for(const r of used){
-    for(const f of ['sis','dia','med']){
-      const raw = String(r[f]||'').trim();
-      if(raw && paParseNum(raw)==null){ paSetMsg('Revisa los valores: solo se aceptan números (usa punto o coma decimal).', true); return; }
-    }
-  }
-  const avgFor = (field)=>{
-    const nums = used.map(r=>paParseNum(r[field])).filter(n=>n!=null);
-    if(!nums.length) return null;
-    return nums.reduce((a,b)=>a+b,0) / nums.length; // divide por cantidad de filas/valores con dato en esa columna
-  };
-  const averages = { sis: avgFor('sis'), dia: avgFor('dia'), med: avgFor('med'), n: used.length };
-  const name = String(document.getElementById('pa-paciente')?.value || '').trim();
-  const hist = paLoadHist();
-  const displayName = name || paNextUnnamedName(hist);
-  const entry = {
-    id: 'pa_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
-    name: name,
-    displayName: displayName,
-    createdAt: new Date().toISOString(),
-    timeLabel: paNowTimeLabel(),
-    rows: allRows.map(r=>({sis:String(r.sis||'').trim(), dia:String(r.dia||'').trim(), med:String(r.med||'').trim()})),
-    usedRows: used.map(r=>({sis:String(r.sis||'').trim(), dia:String(r.dia||'').trim(), med:String(r.med||'').trim()})),
-    averages: averages
-  };
-  hist.unshift(entry);
-  paSaveHist(hist);
-  paRenderResultado(entry);
-  paRenderHistorial();
-  paSetMsg(`Promedio calculado con ${used.length} fila(s) con datos. Guardado en historial.`, false);
-}
-function paRenderResultado(entry){
-  const box = document.getElementById('pa-resultado');
-  if(!box) return;
-  if(!entry){ box.style.display='none'; return; }
-  box.style.display='block';
-  const a = entry.averages || {};
-  const set = (id,val)=>{ const el=document.getElementById(id); if(el) el.textContent = val; };
-  set('pa-prom-sis', paFmtNum(a.sis));
-  set('pa-prom-dia', paFmtNum(a.dia));
-  set('pa-prom-med', paFmtNum(a.med));
-  set('pa-prom-n', String(a.n ?? '-'));
-  const meta = document.getElementById('pa-prom-meta');
-  if(meta) meta.textContent = `${entry.displayName} · ${entry.timeLabel} · Promedio calculado con ${a.n||0} fila(s) con datos`;
-}
-function paRenderHistorial(){
-  const el = document.getElementById('pa-historial');
-  if(!el) return;
-  const hist = paLoadHist();
-  if(!hist.length){ el.innerHTML = '<div style="font-size:.78rem;color:var(--txt3)">Aún no hay promedios guardados.</div>'; return; }
-  el.innerHTML = hist.map(h=>{
-    const rows = Array.isArray(h.rows) ? h.rows : [];
-    const usedCount = (Array.isArray(h.usedRows) ? h.usedRows.length : (h.averages?.n || rows.filter(paRowHasData).length));
-    const rowsHtml = rows.map((r,i)=>{
-      if(!paRowHasData(r)) return '';
-      return `<tr>
-        <td style="padding:.25rem .3rem;color:var(--txt3)">${i+1}</td>
-        <td style="padding:.25rem .3rem">${r.sis||'-'}</td>
-        <td style="padding:.25rem .3rem">${r.dia||'-'}</td>
-        <td style="padding:.25rem .3rem">${r.med||'-'}</td>
-      </tr>`;
-    }).join('') || '<tr><td colspan="4" style="padding:.25rem .3rem;color:var(--txt3)">Sin datos</td></tr>';
-    return `<div style="border:1px solid var(--bdr);border-radius:10px;padding:.75rem;margin-bottom:.65rem;background:var(--sur)">
-      <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start;margin-bottom:.35rem">
-        <div>
-          <div style="font-size:.84rem;font-weight:700;color:var(--txt)">${(h.displayName||'presiones').replace(/</g,'&lt;')}</div>
-          <div style="font-size:.72rem;color:var(--txt3)">${h.timeLabel||''} · ${usedCount} fila(s) con datos</div>
-        </div>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="paEliminarHistorialItem('${String(h.id||'').replace(/'/g,"\\'")}')" style="padding:.2rem .45rem">Eliminar</button>
-      </div>
-      <div style="overflow:auto;margin-bottom:.45rem">
-        <table style="width:100%;border-collapse:collapse;min-width:260px;font-size:.74rem">
-          <thead><tr style="text-align:left;color:var(--txt3)"><th style="padding:.2rem .3rem">#</th><th style="padding:.2rem .3rem">SIS</th><th style="padding:.2rem .3rem">DIA</th><th style="padding:.2rem .3rem">MED</th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>
-      <div style="font-size:.76rem;color:var(--g6);font-weight:700">Promedio: SIS ${paFmtNum(h.averages?.sis)} / DIA ${paFmtNum(h.averages?.dia)} / MED ${paFmtNum(h.averages?.med)} mmHg</div>
-    </div>`;
-  }).join('');
-}
-function paEliminarHistorialItem(id){
-  const hist = paLoadHist().filter(h=>h.id !== id);
-  paSaveHist(hist);
-  paRenderHistorial();
-}
-function paBorrarHistorial(){
-  if(!confirm('¿Borrar todo el historial de presiones arteriales?')) return;
-  paSaveHist([]);
-  paRenderHistorial();
-  paSetMsg('Historial borrado.', false);
-}
-function paLimpiar(){
-  const nameEl = document.getElementById('pa-paciente'); if(nameEl) nameEl.value='';
-  paRenderRows([{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''}]);
-  const box = document.getElementById('pa-resultado'); if(box) box.style.display='none';
-  paSetMsg('Formulario limpio. Puedes ingresar nuevas tomas.', false);
-}
-function renderCalcPresionesScreen(){
-  const tbody = document.getElementById('pa-rows');
-  if(tbody && !tbody.querySelector('[data-pa-row]')){
-    paRenderRows([{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''},{sis:'',dia:'',med:''}]);
-  }
-  paRenderHistorial();
-  paSetMsg('Completa las filas que necesites. Las filas vacías no se incluyen en el promedio.', false);
 }
 
 function calcFluids() {
@@ -26260,28 +25998,7 @@ function ebvmNodes(c){ return c?.caso_clinico?.flujo_ebvm?.nodos || []; }
 function ebvmCatLabel(id){ return EBVM_CATS[id] || id || 'Sin categoría'; }
 function ebvmLevelLabel(n){ const k=Number(n); return EBVM_LEVELS[k] ? `Nivel ${k}: ${EBVM_LEVELS[k]}` : (n?`Nivel ${n}`:'Sin nivel'); }
 
-const EBVM_CASES_STORAGE_KEY = 'wildvet_ebvm_cases_v1';
-function ebvmLoadSavedCases(){
-  try{
-    const raw = localStorage.getItem(EBVM_CASES_STORAGE_KEY);
-    if(!raw) return [];
-    const arr = JSON.parse(raw);
-    if(!Array.isArray(arr)) return [];
-    const out = [];
-    arr.forEach(item=>{
-      try { out.push(ebvmNormalizeCase(item)); } catch(_){ /* ignorar caso inválido guardado */ }
-    });
-    return out;
-  }catch(_){ return []; }
-}
-function ebvmPersistCases(){
-  try{
-    // guarda los casos tal como están en memoria (incluye los cargados por JSON)
-    const arr = (ebvmStore.cases||[]).map(c=>ebvmDeepClone(c));
-    localStorage.setItem(EBVM_CASES_STORAGE_KEY, JSON.stringify(arr));
-  }catch(e){ console.warn('No se pudo guardar casos EBVM', e); }
-}
-const ebvmStore = { cases: (()=>{ const saved=ebvmLoadSavedCases(); return saved.length ? saved : [ebvmDeepClone(EBVM_EXAMPLE)]; })(), activeId: null, state: null };
+const ebvmStore = { cases: [ebvmDeepClone(EBVM_EXAMPLE)], activeId: null, state: null };
 
 function ebvmSlug(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,60); }
 function ebvmNormalizeCase(raw){
@@ -26480,24 +26197,7 @@ function ebvmMax(){ return ebvmCaseMax(ebvmGetActiveCase()); }
 
 function ebvmSetMsg(msg, ok){ const el=document.getElementById('ebvm-inline-msg'); if(el){ el.textContent=msg||''; el.style.color = ok===false ? '#8a1f2b' : (ok===true ? '#165B2B' : '#66756d'); } }
 function ebvmLoadMsg(msg, ok){ const el=document.getElementById('ebvm-load-msg'); if(el){ el.textContent=msg||''; el.style.color = ok===false ? '#8a1f2b' : (ok===true ? '#165B2B' : '#66756d'); } }
-function ebvmRenderSavedCasesList(list){
-  const box = document.getElementById('ebvm-saved-cases');
-  if(!box) return;
-  const activeId = ebvmStore.activeId;
-  const items = (ebvmStore.cases||[]); // mostrar todos los guardados
-  if(!items.length){ box.innerHTML = '<div class="ebvm-muted" style="font-size:.74rem">No hay casos guardados.</div>'; return; }
-  box.innerHTML = items.map(c=>{
-    const cc=c.caso_clinico||{}; const id=String(cc.id_caso||''); const active = id===String(activeId||'');
-    const jsId = JSON.stringify(id);
-    return `<div style="display:flex;gap:.4rem;align-items:center;justify-content:space-between;padding:.4rem .5rem;border:1px solid ${active?'#9fd0b3':'#dbe5df'};border-radius:10px;background:${active?'#f2faf5':'#fff'}">
-      <button type="button" onclick='ebvmSelectCase(${jsId})' style="all:unset;cursor:pointer;flex:1;min-width:0">
-        <div style="font-size:.76rem;font-weight:700;color:#244233;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ebvmEsc(cc.nombre||'Caso sin nombre')}</div>
-        <div style="font-size:.68rem;color:#6a7a72">${ebvmEsc(ebvmCatLabel(cc.categoria_id))} · N${ebvmEsc(cc.nivel_dificultad||'?')} · ${ebvmEsc(id||'sin-id')}</div>
-      </button>
-      <button type="button" class="ebvm-btn ebvm-btn-soft" style="padding:.3rem .55rem;font-size:.7rem;border-color:#e7caca;color:#8a1f2b;background:#fff8f8" onclick='ebvmDeleteCaseById(${jsId})'>Eliminar</button>
-    </div>`;
-  }).join('');
-}function ebvmApplyFilters(){
+function ebvmApplyFilters(){
   ebvmEnsureState();
   const cat = document.getElementById('ebvm-filter-cat')?.value || 'all';
   const lvl = document.getElementById('ebvm-filter-level')?.value || 'all';
@@ -26507,41 +26207,15 @@ function ebvmRenderSavedCasesList(list){
   });
   const active = ebvmGetActiveCase();
   const list = cases.length ? cases : [];
-  sel.innerHTML = list.map(c=>`<option value="${ebvmEsc(c.caso_clinico.id_caso)}">${ebvmEsc(c.caso_clinico.nombre||'Caso')} - ${ebvmEsc(ebvmCatLabel(c.caso_clinico.categoria_id))} - N${ebvmEsc(c.caso_clinico.nivel_dificultad||'?')}</option>`).join('') || '<option value="">No hay casos con este filtro</option>';
+  sel.innerHTML = list.map(c=>`<option value="${ebvmEsc(c.caso_clinico.id_caso)}">${ebvmEsc(c.caso_clinico.nombre||'Caso')} — ${ebvmEsc(ebvmCatLabel(c.caso_clinico.categoria_id))} — N${ebvmEsc(c.caso_clinico.nivel_dificultad||'?')}</option>`).join('') || '<option value="">No hay casos con este filtro</option>';
   // keep active if visible, else switch to first visible
   if(list.find(c=>c.caso_clinico.id_caso===active?.caso_clinico?.id_caso)){
     sel.value = active.caso_clinico.id_caso;
   } else if(list[0]){ sel.value = list[0].caso_clinico.id_caso; ebvmStore.activeId = list[0].caso_clinico.id_caso; ebvmStore.state = ebvmBuildState(list[0]); }
-  ebvmRenderSavedCasesList(list.length ? list : ebvmStore.cases);
   ebvmRender();
-}function ebvmSelectCase(id){ if(!id) return; ebvmStore.activeId = id; ebvmStore.state = ebvmBuildState(ebvmGetActiveCase()); ebvmRender(); }
+}
+function ebvmSelectCase(id){ if(!id) return; ebvmStore.activeId = id; ebvmStore.state = ebvmBuildState(ebvmGetActiveCase()); ebvmRender(); }
 function ebvmResetCase(){ const c=ebvmGetActiveCase(); if(!c) return; ebvmStore.state = ebvmBuildState(c); ebvmRender(); ebvmSetMsg('Caso reiniciado.', true); }
-function ebvmDeleteCurrentCase(){
-  const c = ebvmGetActiveCase();
-  if(!c) { ebvmSetMsg('No hay caso seleccionado para eliminar.', false); return; }
-  ebvmDeleteCaseById(c.caso_clinico?.id_caso);
-}
-function ebvmDeleteCaseById(id){
-  if(!id) { ebvmSetMsg('No se pudo identificar el caso a eliminar.', false); return; }
-  const c = (ebvmStore.cases||[]).find(x => (x.caso_clinico?.id_caso) === id);
-  if(!c){ ebvmSetMsg('No se encontró el caso a eliminar.', false); return; }
-  const cc = c.caso_clinico || {};
-  const name = cc.nombre || cc.id_caso || 'este caso';
-  const ok = confirm(¿Eliminar "" de la app?\n\nEsto lo quitará de los casos guardados en este navegador.);
-  if(!ok) return;
-  ebvmStore.cases = (ebvmStore.cases||[]).filter(x => (x.caso_clinico?.id_caso) !== id);
-  if(!ebvmStore.cases.length) ebvmStore.cases = [ebvmDeepClone(EBVM_EXAMPLE)];
-  // si se eliminó el activo, seleccionar el primero disponible
-  if(ebvmStore.activeId === id || !(ebvmStore.cases||[]).find(x=>x.caso_clinico?.id_caso===ebvmStore.activeId)){
-    ebvmStore.activeId = ebvmStore.cases[0].caso_clinico.id_caso;
-  }
-  const active = ebvmGetActiveCase() || ebvmStore.cases[0];
-  ebvmStore.state = ebvmBuildState(active);
-  ebvmPersistCases();
-  ebvmApplyFilters();
-  ebvmSetMsg('Caso eliminado de la app.', true);
-  ebvmLoadMsg('Caso eliminado de la app.', true);
-}
 
 function ebvmCurrentNodeState(){ ebvmEnsureState(); const c=ebvmGetActiveCase(); const nodes=ebvmNodes(c); const idx=Math.max(0, Math.min(ebvmStore.state.nodeIndex, nodes.length-1)); ebvmStore.state.nodeIndex=idx; const node=nodes[idx]; const st=ebvmStore.state.nodesById[node.id] || Object.values(ebvmStore.state.nodesById).find(x=>x.idx===idx); return {c,nodes,node,st,idx}; }
 
@@ -27024,74 +26698,42 @@ ebvmApplyFilters = function(){ _ebvmApplyFiltersCore(); };
 function renderSimEbvmScreen(){ ebvmRender(); }
 
 function ebvmExtractJSON(text){
-  let original = String(text||'').replace(/^\uFEFF/, '').trim();
-  let s = original;
+  let s = String(text||'').replace(/^\uFEFF/, '').trim();
   if(!s) throw new Error('Pega o carga un JSON.');
+  // remove markdown code fences if present
+  const fenced = s.match(/`(?:json)?\s*([\s\S]*?)`/i);
+  if(fenced) s = fenced[1].trim();
   const tryParse = (str)=>{ try { return JSON.parse(str); } catch(_){ return null; } };
   let parsed = tryParse(s);
   if(parsed) return parsed;
-
-  // remove markdown code fences only when they actually wrap a JSON block
-  const fence = String.fromCharCode(96,96,96);
-  if(s.indexOf(fence) !== -1){
-    const fenceRe = new RegExp(fence + '(?:json)?\\s*([\\s\\S]*?)' + fence, 'i');
-    const m = s.match(fenceRe);
-    if(m && m[1] && m[1].trim()){
-      const inner = m[1].trim();
-      const innerParsed = tryParse(inner);
-      if(innerParsed) return innerParsed;
-      // if inner exists but didn't parse, prefer inner for balanced extraction
-      if(inner.indexOf('{') !== -1 || inner.indexOf('[') !== -1) s = inner;
-    }
-    // if no closing fence / malformed, do NOT strip markers here; balanced extraction below will handle trailing text.
-  }
-
   // extract first balanced JSON value (object/array), tolerant to trailing commentary
-  const extractBalanced = (src)=>{
-    const starts = [];
-    const o = src.indexOf('{'); const a = src.indexOf('[');
-    if(o>=0) starts.push(o); if(a>=0) starts.push(a);
-    const startPos = starts.length ? Math.min(...starts) : -1;
-    if(startPos < 0) return null;
-    const open = src[startPos];
-    const close = open === '{' ? '}' : ']';
-    let depth=0, inStr=false, esc=false, endPos=-1;
-    for(let i=startPos;i<src.length;i++){
-      const ch=src[i];
-      if(inStr){ if(esc){ esc=false; } else if(ch==='\\'){ esc=true; } else if(ch==='"'){ inStr=false; } continue; }
-      if(ch==='"'){ inStr=true; continue; }
-      if(ch===open) depth++;
-      else if(ch===close){ depth--; if(depth===0){ endPos=i; break; } }
-    }
-    if(endPos>startPos){
-      const p = tryParse(src.slice(startPos, endPos+1));
-      if(p) return p;
-    }
-    const last = open==='{' ? src.lastIndexOf('}') : src.lastIndexOf(']');
-    if(last>startPos){
-      const p = tryParse(src.slice(startPos, last+1));
-      if(p) return p;
-    }
-    return null;
-  };
-
-  parsed = extractBalanced(s);
-  if(parsed) return parsed;
-  if(s !== original){
-    parsed = extractBalanced(original);
+  const starts = [];
+  const o = s.indexOf('{'); const a = s.indexOf('[');
+  if(o>=0) starts.push(o); if(a>=0) starts.push(a);
+  const startPos = starts.length ? Math.min(...starts) : -1;
+  if(startPos < 0) throw new Error('No se encontró un objeto JSON.');
+  const open = s[startPos];
+  const close = open === '{' ? '}' : ']';
+  let depth=0, inStr=false, esc=false, endPos=-1;
+  for(let i=startPos;i<s.length;i++){
+    const ch=s[i];
+    if(inStr){ if(esc){ esc=false; } else if(ch==='\\'){ esc=true; } else if(ch==='"'){ inStr=false; } continue; }
+    if(ch==='"'){ inStr=true; continue; }
+    if(ch===open) depth++;
+    else if(ch===close){ depth--; if(depth===0){ endPos=i; break; } }
+  }
+  if(endPos>startPos){
+    parsed = tryParse(s.slice(startPos, endPos+1));
     if(parsed) return parsed;
   }
-
-  // last resort: remove trailing fenced/commentary after final brace/bracket
-  const lastBrace = Math.max(s.lastIndexOf('}'), s.lastIndexOf(']'));
-  if(lastBrace >= 0){
-    parsed = tryParse(s.slice(0, lastBrace+1).trim());
+  // fallback: slice to last matching brace/bracket
+  const last = open==='{' ? s.lastIndexOf('}') : s.lastIndexOf(']');
+  if(last>startPos){
+    parsed = tryParse(s.slice(startPos, last+1));
     if(parsed) return parsed;
   }
-
-  const firstBrace = (s.indexOf('{')>=0 || s.indexOf('[')>=0);
-  if(!firstBrace) throw new Error('No se encontró un objeto JSON.');
-  return JSON.parse(s); // lanza el error original de parseo
+  // throw original parse error for visibility
+  return JSON.parse(s);
 }function ebvmLoadFromText(){
   const ta=document.getElementById('ebvm-json-input'); if(!ta) return;
   try{
@@ -27103,18 +26745,15 @@ function ebvmExtractJSON(text){
     if(i>=0) ebvmStore.cases[i]=norm; else ebvmStore.cases.push(norm);
     ebvmStore.activeId = id;
     ebvmStore.state = ebvmBuildState(norm);
-    ebvmPersistCases(); // guardar apenas se carga
     const catEl=document.getElementById('ebvm-filter-cat'); if(catEl) catEl.value='all';
     const lvlEl=document.getElementById('ebvm-filter-level'); if(lvlEl) lvlEl.value='all';
-    ebvmLoadMsg('Caso JSON cargado correctamente. Ya aparece en "Casos guardados" y quedó guardado en la app.', true);
+    ebvmLoadMsg('Caso JSON cargado correctamente. Ya aparece en el selector y está listo para jugar.', true);
     ebvmSetMsg('Caso cargado. Puedes comenzar.', true);
     ebvmRender();
     const sel=document.getElementById('ebvm-case-select'); if(sel) sel.value=id;
-  }catch(e){
-    console.error(e);
-    ebvmLoadMsg('Error al cargar JSON: ' + (e && e.message ? e.message : e), false);
-  }
-}function ebvmLoadFile(input){
+  }catch(e){ ebvmLoadMsg('Error al cargar JSON: ' + (e.message||e), false); }
+}
+function ebvmLoadFile(input){
   const f=input?.files?.[0]; if(!f) return;
   const reader=new FileReader();
   reader.onload=()=>{ const ta=document.getElementById('ebvm-json-input'); if(ta) ta.value = String(reader.result||''); ebvmLoadFromText(); input.value=''; };
