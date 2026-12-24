@@ -7887,12 +7887,24 @@ function _paNowLabel(){
   const pad = (x)=>String(x).padStart(2,'0');
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+const _PA_HIST_KEY = 'calc_presiones_hist';
+const _PA_HIST_LOCAL = 'wildvet_' + _PA_HIST_KEY;
+function _paEsc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 async function loadPresionesHist(){
+  let list = null;
   try {
-    const saved = await dbGet('settings', 'calc_presiones_hist');
-    if(Array.isArray(saved?.value)) _paHistory = saved.value;
-    else _paHistory = [];
-  } catch(e){ _paHistory = []; }
+    const saved = await dbGet('settings', _PA_HIST_KEY);
+    if(Array.isArray(saved?.value)) list = saved.value;
+  } catch(e){}
+  if(!list){
+    try {
+      const local = localStorage.getItem(_PA_HIST_LOCAL);
+      if(local) list = JSON.parse(local);
+    } catch(e){}
+  }
+  _paHistory = Array.isArray(list) ? list : [];
   _paUnnamedSeq = _paHistory.reduce((m,h)=>{
     const match = String(h?.nombre||'').match(/^Presiones\s+(\d+)$/i);
     return match ? Math.max(m, parseInt(match[1],10)||0) : m;
@@ -7900,7 +7912,10 @@ async function loadPresionesHist(){
   return _paHistory;
 }
 async function savePresionesHist(){
-  await dbPut('settings', { key:'calc_presiones_hist', value:_paHistory });
+  let ok = false;
+  try { ok = await dbPut('settings', { key:_PA_HIST_KEY, value:_paHistory }); } catch(e){}
+  try { localStorage.setItem(_PA_HIST_LOCAL, JSON.stringify(_paHistory)); } catch(e){}
+  return ok;
 }
 function renderPresionesCalcScreen(){
   const el = document.getElementById('calc-presiones-container');
@@ -8056,7 +8071,7 @@ async function paPromediar(){
   };
   _paHistory.unshift(entry);
   await savePresionesHist();
-  renderPresionesHist();
+  try { renderPresionesHist(); } catch(e) { console.error('Historial presiones:', e); }
   toast('✅ Promedio calculado y guardado en historial');
 }
 function renderPresionesHist(){
@@ -8073,10 +8088,10 @@ function renderPresionesHist(){
     return `<div style="border:1px solid var(--border,#dbe5df);border-radius:10px;padding:.65rem .75rem;margin-bottom:.55rem;background:#fff">
       <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start">
         <div>
-          <div style="font-size:.82rem;font-weight:700;color:#173f2a">${esc(h.nombre||'Presiones')}</div>
-          <div style="font-size:.7rem;color:var(--txt3)">${esc(h.horaLabel || new Date(h.fecha).toLocaleString())} · ${h.filasUsadas||tomas.length} fila(s)</div>
+          <div style="font-size:.82rem;font-weight:700;color:#173f2a">${_paEsc(h.nombre||'Presiones')}</div>
+          <div style="font-size:.7rem;color:var(--txt3)">${_paEsc(h.horaLabel || new Date(h.fecha).toLocaleString())} · ${h.filasUsadas||tomas.length} fila(s)</div>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="paDeleteHist('${esc(h.id)}')" style="padding:.2rem .45rem;font-size:.7rem">Eliminar</button>
+        <button class="btn btn-secondary btn-sm" onclick="paDeleteHist('${_paEsc(h.id)}')" style="padding:.2rem .45rem;font-size:.7rem">Eliminar</button>
       </div>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.45rem;font-size:.76rem">
         <span><strong>SIS:</strong> ${_paFmt(p.sis)}</span>
@@ -17194,15 +17209,16 @@ function calcTreatDose(input) {
 // ═══════════════════════════════════
 // CAMBIO v49: calculadora de diluciones (simple y sólido a suspensión)
 // ═══════════════════════════════════
-// ===== v61 · MONITOR DE FRECUENCIAS (FC / FR) =====
-// Temporizador + contador para medir latidos o respiraciones por minuto.
+// ===== v73 - MONITOR DE FRECUENCIAS (FC / FR) =====
+// Temporizador regresivo de 15 / 30 / 60 s + contador para latidos o respiraciones por minuto.
 // El botón principal es MUY sensible: registra cada pulsación al instante
 // (evento pointerdown) para no perder cuentas con frecuencias altas (aves).
-// Se puede medir 15 s (×4), 30 s (×2) o el minuto completo (×1).
-let _fr = { running: false, count: 0, start: 0, timer: null, elapsed: 0 };
+// Al agotarse el tiempo seleccionado calcula el resultado automáticamente.
+let _fr = { selected: 15, duration: 15, running: false, count: 0, start: 0, timer: null, elapsed: 0 };
 function _frEls() {
   return {
     btn:    document.getElementById('fr-btn'),
+    start:  document.getElementById('fr-start'),
     count:  document.getElementById('fr-count'),
     time:   document.getElementById('fr-time'),
     result: document.getElementById('fr-result'),
@@ -17213,79 +17229,102 @@ function _frEls() {
 function frPaint() {
   const e = _frEls();
   if (e.count) e.count.value = String(_fr.count);
-  if (e.time) e.time.value = (_fr.elapsed || 0).toFixed(1);
+  const remaining = Math.max(0, (_fr.duration || 15) - (_fr.elapsed || 0));
+  if (e.time) e.time.value = remaining.toFixed(1);
+  document.querySelectorAll('[data-fr-dur]').forEach(btn=>{
+    const sel = Number(btn.getAttribute('data-fr-dur')) === _fr.selected;
+    btn.disabled = !!_fr.running;
+    btn.style.background = sel ? 'var(--g5)' : 'var(--sur)';
+    btn.style.color = sel ? '#fff' : 'var(--txt2)';
+    btn.style.borderColor = sel ? 'var(--g5)' : 'var(--bor)';
+  });
+  if (e.start) {
+    e.start.disabled = !!_fr.running;
+    e.start.textContent = _fr.running ? '⏱ Corriendo...' : '▶ Inicio';
+    e.start.style.opacity = _fr.running ? '.6' : '1';
+  }
   if (e.btn) {
     if (_fr.running) {
       e.btn.innerHTML = '<span style="font-size:3rem;font-weight:900;line-height:1">' + _fr.count +
         '</span><span style="font-size:.6rem;font-weight:600;opacity:.85;margin-top:.2rem">pulsa en cada latido / respiración</span>';
-    } else if ((_fr.elapsed || 0) > 0) {
-      e.btn.innerHTML = '▶ Iniciar de nuevo';
+    } else if ((_fr.elapsed || 0) >= (_fr.duration || 15)) {
+      e.btn.innerHTML = '<span style="font-size:1.5rem;font-weight:900;line-height:1">✓ Tiempo completado</span>' +
+        '<span style="font-size:.6rem;font-weight:600;opacity:.85;margin-top:.2rem">pulsa Reset para otra medición</span>';
     } else {
-      e.btn.innerHTML = '▶ Iniciar';
+      e.btn.innerHTML = '<span style="font-size:3rem;font-weight:900;line-height:1">' + _fr.count +
+        '</span><span style="font-size:.6rem;font-weight:600;opacity:.85;margin-top:.2rem">pulsa Inicio para comenzar a contar</span>';
     }
   }
   if (e.hint) {
     e.hint.textContent = _fr.running
-      ? 'Contando… pulsa el botón en cada latido o respiración.'
-      : ((_fr.elapsed || 0) > 0
-        ? 'Pulsa «Parar» para calcular, o «Iniciar de nuevo» para otra medición.'
-        : 'Pulsa para iniciar el temporizador; luego pulsa en cada latido o respiración.');
+      ? 'Contando ' + _fr.duration + ' s. Pulsa el botón grande en cada latido o respiración; el resultado aparece solo al terminar el tiempo.'
+      : (((_fr.elapsed || 0) >= (_fr.duration || 15))
+        ? 'Tiempo terminado. Pulsa Reset y elige otro temporizador para repetir.'
+        : '1) Elige 15, 30 o 60 s · 2) Pulsa Inicio · 3) Pulsa el botón grande en cada latido o respiración.');
   }
 }
-// Pulsación del botón principal: la 1.ª inicia el temporizador; las siguientes cuentan.
+function frSelectDuration(sec){
+  if(_fr.running) return;
+  _fr.selected = Number(sec) || 15;
+  _fr.duration = _fr.selected;
+  _fr.elapsed = 0;
+  _fr.count = 0;
+  const e = _frEls();
+  if (e.result) { e.result.textContent = '-'; e.result.style.color = 'var(--txt)'; }
+  if (e.detail) e.detail.textContent = '';
+  frPaint();
+}
+// Pulsación del botón principal: solo cuenta mientras el temporizador está corriendo.
 function frTap(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-  if (!_fr.running) { frStart(); return; }
+  if (!_fr.running) return;
   _fr.count++;
   frPaint();
   if (navigator.vibrate) { try { navigator.vibrate(6); } catch (_) {} }
 }
 function frStart() {
+  if (_fr.running) return;
   if (_fr.timer) { clearInterval(_fr.timer); _fr.timer = null; }
+  _fr.duration = _fr.selected;
   _fr.running = true;
   _fr.count = 0;
   _fr.elapsed = 0;
   _fr.start = (window.performance && performance.now) ? performance.now() : Date.now();
   const e = _frEls();
-  if (e.result) { e.result.textContent = '—'; e.result.style.color = 'var(--txt)'; }
+  if (e.result) { e.result.textContent = '-'; e.result.style.color = 'var(--txt)'; }
   if (e.detail) e.detail.textContent = '';
   frPaint();
-  _fr.timer = setInterval(frTick, 100);
+  _fr.timer = setInterval(frTick, 50);
 }
 function _frNow() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
 function frTick() {
   _fr.elapsed = (_frNow() - _fr.start) / 1000;
+  if (_fr.elapsed >= _fr.duration) { frStop(); return; }
   const e = _frEls();
-  if (e.time) e.time.value = _fr.elapsed.toFixed(1);
-  if (_fr.elapsed >= 60) frStop(); // minuto completo: se detiene solo (×1)
+  if (e.time) e.time.value = Math.max(0, _fr.duration - _fr.elapsed).toFixed(1);
 }
 function frStop() {
   if (!_fr.running) return;
   _fr.running = false;
   if (_fr.timer) { clearInterval(_fr.timer); _fr.timer = null; }
-  _fr.elapsed = (_frNow() - _fr.start) / 1000;
-  if (_fr.elapsed > 60) _fr.elapsed = 60;
-  const t = _fr.elapsed;
-  // Base más cercana: 15 s (×4), 30 s (×2) o 60 s (×1).
-  let base, mult;
-  if (t < 22.5) { base = 15; mult = 4; }
-  else if (t < 45) { base = 30; mult = 2; }
-  else { base = 60; mult = 1; }
-  const result = _fr.count * mult;
+  const base = _fr.duration;
+  _fr.elapsed = base;
+  const mult = 60 / base; // 15 s → ×4, 30 s → ×2, 60 s → ×1
+  const result = Math.round(_fr.count * mult * 100) / 100;
   frPaint();
   const e = _frEls();
   if (e.result) { e.result.textContent = result + ' /min'; e.result.style.color = 'var(--g7)'; }
   if (e.detail) {
-    e.detail.textContent = t.toFixed(1) + ' s medidos → ' + _fr.count + ' pulsaciones × ' + mult +
-      ' = ' + result + ' /min (base ' + base + ' s)' + (t < 10 ? ' — ⚠️ conteo muy corto' : '');
+    e.detail.textContent = base + ' s medidos × ' + mult + ' = ' + result + ' /min (' + _fr.count + ' pulsaciones)';
   }
   if (navigator.vibrate) { try { navigator.vibrate([10, 40, 10]); } catch (_) {} }
 }
 function frReset() {
   if (_fr.timer) { clearInterval(_fr.timer); _fr.timer = null; }
-  _fr = { running: false, count: 0, start: 0, timer: null, elapsed: 0 };
+  const sel = _fr.selected;
+  _fr = { selected: sel, duration: sel, running: false, count: 0, start: 0, timer: null, elapsed: 0 };
   const e = _frEls();
-  if (e.result) { e.result.textContent = '—'; e.result.style.color = 'var(--txt)'; }
+  if (e.result) { e.result.textContent = '-'; e.result.style.color = 'var(--txt)'; }
   if (e.detail) e.detail.textContent = '';
   frPaint();
 }
@@ -17293,7 +17332,8 @@ function frReset() {
 function frAbort() {
   if (_fr.timer) { clearInterval(_fr.timer); _fr.timer = null; }
   if (_fr.running || _fr.count || _fr.elapsed) {
-    _fr = { running: false, count: 0, start: 0, timer: null, elapsed: 0 };
+    const sel = _fr.selected;
+    _fr = { selected: sel, duration: sel, running: false, count: 0, start: 0, timer: null, elapsed: 0 };
     frPaint();
   }
 }
@@ -17302,17 +17342,20 @@ function renderCalcFrecuenciasScreen() {
   if (!c) return;
   c.innerHTML = `
     <div style="background:var(--sur2);border:1px solid var(--bor);border-radius:var(--rsm);padding:.9rem">
-      <div style="font-size:.82rem;font-weight:700;margin-bottom:.1rem">⏱️ Medir frecuencia cardiaca o respiratoria</div>
-      <div style="font-size:.7rem;color:var(--txt3);margin-bottom:.6rem">Pulsa <b>Iniciar</b> y luego el mismo botón en <b>cada latido o respiración</b>. Al pulsar <b>Parar</b>: si mediste ~15 s se multiplica ×4, si ~30 s ×2, y en el minuto completo (se detiene solo a los 60 s) no se multiplica.</div>
-      <button id="fr-btn" type="button" class="btn btn-primary"
-        style="width:100%;height:140px;font-size:1.6rem;font-weight:800;border-radius:var(--rsm);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center"
-        onpointerdown="frTap(event)" oncontextmenu="return false">▶ Iniciar</button>
-      <div id="fr-hint" style="font-size:.68rem;color:var(--txt3);text-align:center;margin-top:.3rem">Pulsa para iniciar el temporizador; luego pulsa en cada latido o respiración.</div>
-      <div style="display:flex;gap:.4rem;margin-top:.5rem">
-        <button id="fr-stop" type="button" class="btn btn-secondary" style="flex:1;font-weight:700" onclick="frStop()">■ Parar</button>
+      <div style="font-size:.82rem;font-weight:700;margin-bottom:.1rem">⏱ Medir frecuencia cardiaca o respiratoria</div>
+      <div style="font-size:.7rem;color:var(--txt3);margin-bottom:.6rem">Elige un temporizador (<b>15 s ×4</b>, <b>30 s ×2</b> o <b>60 s ×1</b>), pulsa <b>Inicio</b> y luego el botón grande en <b>cada latido o respiración</b>. Al terminar el tiempo se calcula el resultado automáticamente.</div>
+      <div style="display:flex;gap:.4rem;margin-bottom:.5rem">
+        <button type="button" class="btn btn-secondary" data-fr-dur="15" style="flex:1;font-weight:800" onclick="frSelectDuration(15)">15 s</button>
+        <button type="button" class="btn btn-secondary" data-fr-dur="30" style="flex:1;font-weight:800" onclick="frSelectDuration(30)">30 s</button>
+        <button type="button" class="btn btn-secondary" data-fr-dur="60" style="flex:1;font-weight:800" onclick="frSelectDuration(60)">60 s</button>
       </div>
-      <div style="display:flex;gap:.4rem;margin-top:.4rem">
-        <button type="button" class="btn btn-secondary" style="flex:1;font-weight:700" onclick="frReset()">↺ Reset</button>
+      <button id="fr-start" type="button" class="btn btn-primary" style="width:100%;font-weight:800;padding:.6rem" onclick="frStart()">▶ Inicio</button>
+      <button id="fr-btn" type="button" class="btn btn-primary"
+        style="width:100%;height:140px;font-size:1.6rem;font-weight:800;border-radius:var(--rsm);margin-top:.5rem;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center"
+        onpointerdown="frTap(event)" oncontextmenu="return false">0</button>
+      <div id="fr-hint" style="font-size:.68rem;color:var(--txt3);text-align:center;margin-top:.3rem">1) Elige 15, 30 o 60 s · 2) Pulsa Inicio · 3) Pulsa el botón grande en cada latido o respiración.</div>
+      <div style="display:flex;gap:.4rem;margin-top:.5rem">
+        <button type="button" class="btn btn-secondary" style="flex:1;font-weight:700" onclick="frReset()">↻ Reset</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.7rem">
         <div>
@@ -17320,13 +17363,13 @@ function renderCalcFrecuenciasScreen() {
           <input id="fr-count" class="form-control" readonly value="0" style="text-align:center;font-size:1.3rem;font-weight:800">
         </div>
         <div>
-          <label style="font-size:.72rem;color:var(--txt3)">Tiempo (segundos)</label>
-          <input id="fr-time" class="form-control" readonly value="0.0" style="text-align:center;font-size:1.3rem;font-weight:800">
+          <label style="font-size:.72rem;color:var(--txt3)">Tiempo restante (segundos)</label>
+          <input id="fr-time" class="form-control" readonly value="15.0" style="text-align:center;font-size:1.3rem;font-weight:800">
         </div>
       </div>
       <div style="margin-top:.6rem">
-        <label style="font-size:.72rem;color:var(--txt3)">Resultado — frecuencia por minuto</label>
-        <div id="fr-result" style="margin-top:.2rem;background:var(--sur);border:1px solid var(--bor);border-radius:var(--rxs);padding:.7rem;text-align:center;font-size:1.6rem;font-weight:900;color:var(--txt)">—</div>
+        <label style="font-size:.72rem;color:var(--txt3)">Resultado - frecuencia por minuto</label>
+        <div id="fr-result" style="margin-top:.2rem;background:var(--sur);border:1px solid var(--bor);border-radius:var(--rxs);padding:.7rem;text-align:center;font-size:1.6rem;font-weight:900;color:var(--txt)">-</div>
         <div id="fr-detail" style="font-size:.7rem;color:var(--txt3);text-align:center;margin-top:.25rem"></div>
       </div>
     </div>
@@ -17335,7 +17378,7 @@ function renderCalcFrecuenciasScreen() {
     </div>`;
   frPaint();
 }
-// ===== fin MONITOR DE FRECUENCIAS =====
+
 function renderCalcDilucionesScreen() {
   const c = document.getElementById('calc-diluciones-container');
   if (!c) return;
